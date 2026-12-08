@@ -89,6 +89,27 @@ metadata refresh and verify query readiness before judging business results.
 The host rehearsal encountered missing-table query metadata immediately after
 an update; a successful definition write alone was not acceptance evidence.
 
+### Saved synthetic report
+
+After the live model is healthy and its checks pass, generate a PBIR create
+payload for that exact run-owned model. This command is offline and does not
+publish anything:
+
+```bash
+mkdir -p results
+uv run --frozen python -m workshop.report_definition --model-id VERIFIED_MODEL_UUID \
+  > results/report-create.json
+```
+
+For an approved live publish, first recheck the model's exact workspace and ID
+and confirm the report's name has no collision. Use the
+[Fabric Create Report API](https://learn.microsoft.com/en-us/rest/api/fabric/report/items/create-report)
+only in the same approved synthetic workspace. Record its response and
+reconcile a pending operation before any retry. A nonempty definition is not a
+render check: open the saved report, compare the cards and monthly trend to the
+independent checks, and select a plant to verify the other visuals respond.
+Do not reuse this synthetic acceptance baseline for a customer model.
+
 **Independent challenge:** investigate a different month/filter without having
 Copilot suggest the expected answer first. Explain why a correct total or plant
 breakdown alone would have missed the Date defect. Finish the

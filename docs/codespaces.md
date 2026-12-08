@@ -48,14 +48,20 @@ Post-create runs `uv sync --frozen`, then `npm ci --ignore-scripts` against the
 public registry, secure local Fabric settings, version/help checks. It does **not**
 login, read auth status, list resources, copy credentials, or execute notebooks.
 The Docker build context is `.devcontainer` only, not the repository's local
-configuration/state. No host credential mounts or baked tokens are configured.
-Review lifecycle scripts before trusting a repository.
+configuration/state. The image installs the setup and keyring scripts as
+root-owned executables under `/usr/local/libexec/fabric-workshop`. The hook runs
+as the non-root workspace user, from the checkout root. It never executes the
+copy of a lifecycle script on the workspace mount, whose permission bits can
+differ from the image's. No host credential mounts or baked tokens are
+configured. Review the checkout and lifecycle sources before building or
+trusting the repository; rebuild the devcontainer after a lifecycle source
+change.
 
 If dependency downloads fail, inspect Codespaces/network policy; do not bypass TLS,
 change lockfiles blindly or paste access tokens. After an interrupted setup:
 
 ```bash
-bash .devcontainer/post-create.sh
+/usr/local/libexec/fabric-workshop/post-create.sh
 uv run --frozen python -m pytest tests/test_live.py --basetemp=.state/pytest-live
 ```
 
@@ -107,7 +113,7 @@ Codespace.
 Start a private D-Bus/encrypted-keyring shell:
 
 ```bash
-bash .devcontainer/fabric-terminal.sh
+/usr/local/libexec/fabric-workshop/fabric-terminal.sh
 ```
 
 Choose a nonempty keyring password (or unlock your existing keyring); this is not
