@@ -15,6 +15,7 @@ fab config set debug_enabled false >/dev/null
 fab config set encryption_fallback_enabled false >/dev/null
 fab config set check_cli_version_updates false >/dev/null
 fab --version
+az version --query '"azure-cli"' --output tsv
 npm run --silent copilot -- --version
 uv run --frozen python -m workshop.live --help >/dev/null
 printf '%s\n' 'Tools ready. Follow docs/codespaces.md for separate, explicit browser logins.'

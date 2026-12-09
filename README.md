@@ -5,16 +5,16 @@ curation plan, and diagnose a repeated-month reporting defect. **Microsoft Fabri
 is the target data platform**, not the assistant. Fabric/Power BI Copilot and
 Fabric AI Functions are separate, optional products, not core prerequisites.
 
-The supported participant surface is **GitHub Codespaces in a browser**, with
-the browser editor and **GitHub Copilot CLI in the remote terminal**. Nothing
-needs installing on participant laptops. Spark and semantic-link code run
-**in Fabric**, never in the Codespace.
+The participant surface is **GitHub Copilot Chat in Agent mode** in the browser
+Codespace. Nothing needs installing on participant laptops. Copilot's command
+tools run in the Codespace; Spark and semantic-link code run **in Fabric**.
 
 ## Start here
 
 1. Follow [browser onboarding](docs/codespaces.md) and complete the
    [approved-environment record](templates/approved-environment.md).
-2. Complete [discovery and dictionary verification](labs/01-discovery/README.md).
+2. Use the [copy/paste prompts](docs/participant-prompts.md), beginning with
+   readiness and [discovery and dictionary verification](labs/01-discovery/README.md).
 3. Build [trusted curation and a model](labs/02-curation-model/README.md).
 4. [Investigate and repair monthly reporting](labs/03-reporting/README.md).
 5. Apply the read-only method to **one approved domain/report**, recording
@@ -26,7 +26,8 @@ Facilitators: [runbook and timed agenda](docs/facilitator/runbook.md),
 
 ## Reproducible offline path
 
-In the Codespaces terminal (after the devcontainer setup completes):
+These are the offline commands for Copilot Chat or independent verification in
+the remote terminal after the devcontainer setup completes:
 
 ```bash
 make gates
@@ -72,7 +73,7 @@ definitions require an SME. Nothing here diagnoses a real customer's report.
 ## Access, costs and readiness
 
 You need repository access, an organization-approved GitHub Copilot entitlement
-with CLI access, and Codespaces access/budget. **These do not grant Fabric
+with in-editor Chat and Agent access, and Codespaces access/budget. **These do not grant Fabric
 capacity, Fabric/Power BI licenses, data access, or native Copilot entitlement.**
 The offline path needs no Fabric account. For optional Fabric work, an owner
 pre-stages an approved, isolated sandbox on an existing supported capacity.
@@ -82,15 +83,15 @@ See the [least-privilege action matrix and live commands](docs/live-fabric.md).
 notebooks, all 14 actual model measures and all 30 source-to-DAX month checks.**
 A controlled live Date-relationship fault was reproduced and repaired, with
 the synthetic model restored healthy.
-This is **not** Codespaces-to-Fabric acceptance: the linked automation credential
-lacks Codespaces permission, and devcontainer boot, Copilot CLI connectivity
-from Codespaces, browser/customer-device Conditional Access and measured group
-concurrency remain pending. No customer data was used. The
-[preparation trail](docs/preparation-trail.md) records the distinct gates.
+That earlier evidence does **not** prove that the Codespaces Chat panel can
+execute the workflow. The panel-driven live rehearsal, customer-device
+Conditional Access and measured group concurrency are separate gates. No
+customer data was used. See the [preparation trail](docs/preparation-trail.md)
+for the recorded checks.
 
 Use [AGENTS.md](AGENTS.md) as the safety contract. Copy `demo.yaml` to ignored
 `demo.local.yaml` only after environment approval; overrides are complete files,
-not implicit merges. Keep customer records, metadata exports, credentials,
+not implicit merges. Keep customer records, metadata exports, credentials, raw
 screenshots and logs out of Git.
 
 ## Reuse and rights

@@ -9,6 +9,8 @@ pre-staged; do not spend the core session rebuilding the environment.
 [expected counts](../../tools/expected_counts.json) and
 [core model contract](../../data-model/model.json).
 
+Paste one [scoped prompt](../../docs/participant-prompts.md) at a time into Chat.
+
 ```text
 Outcome: produce a trustworthy monthly manufacturing model from this fictional
 extract. Read AGENTS.md, the Lab 1 evidence, data-model/dictionary.json and

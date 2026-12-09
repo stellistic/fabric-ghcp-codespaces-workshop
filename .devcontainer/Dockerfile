@@ -12,4 +12,5 @@ COPY --chown=0:0 --chmod=0755 post-create.sh fabric-terminal.sh /usr/local/libex
 USER vscode
 ENV PATH="/home/vscode/.local/bin:${PATH}"
 # PyGObject 3.50 supports Bookworm's GI libraries and keeps the MSAL cache encrypted.
-RUN uv tool install --python python3.12 --with 'PyGObject==3.50.0' 'ms-fabric-cli==1.7.0'
+RUN uv tool install --python python3.12 --with 'PyGObject==3.50.0' 'ms-fabric-cli==1.9.0' \
+    && uv tool install --python python3.12 'azure-cli==2.94.1'

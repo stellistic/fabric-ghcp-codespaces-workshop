@@ -13,6 +13,9 @@ delivery from the later authorized live rehearsal and records remaining gates.
 Use the [browser-first Codespaces setup](codespaces.md). GitHub Copilot assists with
 code; Microsoft Fabric executes notebooks. Native Fabric Copilot and AI Functions
 are **not required**.
+This guide describes the existing **pre-staged notebook adapter**. For a fresh
+run that creates its own Lakehouse and model, use the separate guarded
+[Chat rehearsal](rehearsal.md). It still requires live acceptance.
 
 ## Boundaries and permissions
 
@@ -136,7 +139,7 @@ Changed code/binding produces a new name/state entry; it does not replace old it
 
 ## Results, bounds and uncertain outcomes
 
-- Transport is verified Fabric CLI **1.7.0** `fab api <fixed-route> -X get|post
+- Transport uses the pinned Fabric CLI `fab api <fixed-route> -X get|post
   --show_headers --output_format json`, executed with argument arrays, no shell and
   closed stdin. The adapter never runs `auth login` or falls back to synthetic success.
   Raw stdout/stderr and authentication fields are not printed or saved.

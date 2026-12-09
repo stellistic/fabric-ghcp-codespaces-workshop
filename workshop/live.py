@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -139,14 +140,16 @@ class LiveAdapter:
         self.workspace = config.fabric.workspace_id
         self.base = f"workspaces/{self.workspace}"
 
-    def _guard(self, action: str, approval: str | None) -> None:
-        cfg = self.config
+    def _guard(self, action: str, approval: str | None, *, require_lakehouse: bool = True) -> None:
         if action not in ACTIONS:
             raise LiveError("unsupported action")
+        cfg = self.config
         if cfg.version != 1 or cfg.profile != "synthetic-core" or cfg.seed != 20261001:
             raise LiveError("unsupported workshop configuration")
-        for value in (cfg.fabric.tenant_id, self.workspace, cfg.fabric.lakehouse_id):
+        for value in (cfg.fabric.tenant_id, self.workspace):
             _uuid(value)
+        if require_lakehouse:
+            _uuid(cfg.fabric.lakehouse_id)
         if not isinstance(cfg.fabric.workspace_name, str) or not re.fullmatch(
             r"[A-Za-z0-9][A-Za-z0-9 _-]{0,99}", cfg.fabric.workspace_name
         ):
@@ -198,16 +201,33 @@ class LiveAdapter:
             raise LiveError("Fabric CLI returned invalid JSON (raw output suppressed)") from None
 
     def _api(self, route: str, *, method: str = "get", body: dict | None = None,
-             token: str | None = None) -> Response:
+             token: str | None = None, model_id: str | None = None) -> Response:
         # Routes originate exclusively from validated UUIDs and fixed strings in this module.
-        if method not in ("get", "post") or not route.startswith((self.base, "operations/")):
+        if method not in ("get", "post"):
             raise LiveError("unsupported internal route")
-        args = ["api", route, "-X", method, "--show_headers"]
-        if body is not None:
-            args += ["-i", _encoded(body).decode("utf-8")]
+        if model_id is not None:
+            target = f"https://api.powerbi.com/v1.0/myorg/groups/{self.workspace}/datasets/{_uuid(model_id)}"
+            if (method, route) not in (
+                ("post", "executeQueries"), ("post", "refreshes"), ("get", "refreshes?$top=25"),
+            ):
+                raise LiveError("unsupported Power BI route")
+            args = ["api", f"{target}/{route}", "-A", "powerbi", "-X", method, "--show_headers"]
+        elif route == self.base or route.startswith((self.base + "/", "operations/")):
+            args = ["api", route, "-X", method, "--show_headers"]
+        else:
+            raise LiveError("unsupported internal route")
         if token is not None:
             args += ["-P", f"continuationToken={token}"]
-        result = self._cli(args)
+        payload = _encoded(body) if body is not None else b""
+        if len(payload) > MAX_BYTES:
+            raise LiveError("Fabric request exceeds size bound")
+        if len(payload) > 65536:
+            with tempfile.TemporaryDirectory(prefix="ghcp-fabric-") as scratch:
+                path = Path(scratch) / "request.json"
+                path.write_bytes(payload)
+                result = self._cli([*args, "-i", str(path)])
+        else:
+            result = self._cli([*args, "-i", payload.decode("utf-8")] if payload else args)
         status = result.get("status_code")
         if type(status) is not int:
             raise LiveError("missing HTTP status in Fabric response")
@@ -229,13 +249,17 @@ class LiveAdapter:
             raise LiveError("unexpected HTTP status; operation is not confirmed complete")
         return response.body
 
-    def _preflight(self) -> dict:
+    def _workspace_preflight(self) -> dict:
         auth = self._cli(["auth", "status"])
         if auth.get("logged_in") is not True or auth.get("tenant_id") != self.config.fabric.tenant_id:
             raise LiveError("authentication expired, missing, or tenant mismatch; log in manually to selected tenant")
         workspace = self._ok(self._api(self.base))
         if workspace.get("id") != self.workspace or workspace.get("displayName") != self.config.fabric.workspace_name:
             raise LiveError("workspace UUID/name mismatch")
+        return workspace
+
+    def _preflight(self) -> dict:
+        self._workspace_preflight()
         lakehouse = self._ok(self._api(f"{self.base}/lakehouses/{self.config.fabric.lakehouse_id}"))
         if lakehouse.get("id") != self.config.fabric.lakehouse_id or lakehouse.get("workspaceId") != self.workspace:
             raise LiveError("lakehouse does not belong to the selected workspace")
@@ -434,7 +458,11 @@ class LiveAdapter:
 
     @contextmanager
     def _lock(self, expected: dict):
-        path = self._state_path(expected)
+        with self._file_lock(self._state_path(expected)):
+            yield
+
+    @contextmanager
+    def _file_lock(self, path: Path):
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         lock = self._path(str(path.relative_to(self.root)) + ".lock")
         try:
@@ -477,7 +505,8 @@ class LiveAdapter:
         return operation
 
     def _wait_operation(self, operation: str, headers: dict, *,
-                        expected: dict | None = None, state: dict | None = None) -> dict:
+                        expected: dict | None = None, state: dict | None = None,
+                        result: bool = True) -> dict:
         for _ in range(60):
             if state is not None and expected is not None:
                 state["poll_after"] = time.time() + self._delay(headers)
@@ -486,7 +515,7 @@ class LiveAdapter:
             response = self._api(f"operations/{operation}")
             operation_status = self._ok(response).get("status")
             if operation_status == "Succeeded":
-                return self._ok(self._api(f"operations/{operation}/result"))
+                return self._ok(self._api(f"operations/{operation}/result")) if result else {}
             if operation_status not in ("NotStarted", "Running"):
                 raise LiveError("Fabric operation failed or returned an unsupported status; inspect exact state IDs")
             headers = response.headers

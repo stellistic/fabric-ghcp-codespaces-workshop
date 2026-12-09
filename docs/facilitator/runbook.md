@@ -12,7 +12,7 @@ clinical model. Business and clinical interpretation always needs an SME.
 |---|---|
 | 10:00–10:15 | Requirements and the outcome/context/investigate/evidence/approve/execute/verify/iterate loop; define one domain/report and business owner |
 | 10:15–10:40 | Show how GitHub Copilot helped prepare this workshop: real task briefs, source diffs, failing/passing checks and [preparation trail](../preparation-trail.md); do not live-regenerate everything |
-| 10:40–11:00 | Browser Codespaces, Copilot CLI authentication and separate read-only Fabric metadata preflight; record target identity and unresolved access blockers |
+| 10:40–11:00 | Browser Codespaces, Workspace Trust, Copilot Chat Agent readiness, and separate read-only Fabric metadata preflight; record target and unresolved access blockers |
 | 11:00–11:40 | [Discovery lab](../../labs/01-discovery/README.md): challenge the dictionary, test keys/joins, distinguish evidence from hypotheses |
 | 11:40–12:00 | [Curation lab](../../labs/02-curation-model/README.md): review a bounded sandbox plan and begin; pre-staged artifacts avoid upload time |
 | 12:00–13:00 | Lunch; optional bounded local/read-only task or already-approved synthetic task with an owner and timeout; no unattended production writes |
@@ -35,7 +35,7 @@ participants.
 | Data handling | Security/data owner approves synthetic assets, metadata scope and Copilot policy | Pending |
 | Identity and Conditional Access | Identity owner witnesses sign-in from remote Linux Codespace, correct tenant/account and revocation path | Pending |
 | Network | Network owner validates required GitHub/npm/PyPI/Fabric/Power BI endpoints, proxies/private links and browser sign-in without bypassing policy | Pending |
-| Product access | Organizer confirms GitHub Copilot CLI entitlement, Codespaces policy/budget, Fabric and Power BI licensing | Pending |
+| Product access | Organizer confirms GitHub Copilot Chat and Agent entitlement, Codespaces policy/budget, Fabric and Power BI licensing | Pending |
 | Sandbox | Platform owner selects existing capacity and isolated workspace/lakehouse/model per pair/person; no shared overwrite target | Pending |
 | One-user POC | Facilitator completes browser onboarding, metadata preflight, notebook round trip and source-to-live-DAX monthly comparison | Pending |
 | Group rehearsal | Platform owner measures launch/runtime/throttling at intended attendance and records safe parallelism | Pending |
@@ -43,8 +43,12 @@ participants.
 
 ### One-user proof of concept
 
-Use the [Codespaces guide](../codespaces.md) and [live adapter](../live-fabric.md).
-Rebuild the pinned devcontainer; run offline gates first. Authenticate interactively
+Use the [Codespaces guide](../codespaces.md), [prompts](../participant-prompts.md),
+[screenshot checklist](chat-evidence.md) and [live adapter](../live-fabric.md).
+Start on the reviewed branch with a fresh pinned devcontainer. Use the **Chat
+panel** to run offline checks first, then the approved live commands. A command
+typed into the terminal by the operator is not evidence of agent execution.
+Authenticate interactively
 as the approved account without putting tokens in prompts or terminal history.
 Confirm the exact tenant/workspace/lakehouse/model, then run read-only preflight
 and inventory. Exercise one separately authorized synthetic notebook publish/run
@@ -84,7 +88,7 @@ experiments are cut first. Core work never requires Fabric-native Copilot.
 
 | Symptom | Safe response |
 |---|---|
-| Copilot CLI unavailable | Check Codespaces post-create output, pinned package setup, Node version and entitlement; do not switch to a different unsupported desktop surface mid-lab |
+| Copilot Chat or Agent tools unavailable | Check Workspace Trust, GitHub account entitlement, the in-workspace target and organization policy. Do not count a CLI or Cloud session as panel execution. |
 | Wrong tenant/account, expired session | Stop; log out and repeat approved sign-in with tenant selection; rerun read-only preflight; never reuse someone else's token |
 | CA/device/network/private-link denial | Record the policy/error category without tokens; involve identity/network owner; use offline fallback, never bypass controls |
 | Config rejected | Review the complete ignored override; canonical UUIDs, exact workspace name and explicit booleans are required; do not disable guards |
