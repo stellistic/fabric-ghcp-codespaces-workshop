@@ -671,23 +671,41 @@ def test_actual_repository_notebooks_stage_offline_with_valid_guard_contract(con
     assert cli.calls == []
 
 
-def test_devcontainer_lifecycle_references_existing_non_world_writable_scripts():
+def test_devcontainer_lifecycle_installs_scripts_outside_the_workspace():
     root = Path(__file__).resolve().parents[1]
-    config = json.loads((root / ".devcontainer/devcontainer.json").read_text())
+    devcontainer = root / ".devcontainer"
+    config = json.loads((devcontainer / "devcontainer.json").read_text())
+    installed = Path("/usr/local/libexec/fabric-workshop")
     assert config["build"]["context"] == "."
-    assert (root / ".devcontainer" / config["build"]["dockerfile"]).is_file()
     argv = shlex.split(config["postCreateCommand"])
-    assert argv[0] == "bash"
-    for relative in (argv[1], ".devcontainer/fabric-terminal.sh"):
-        script = root / relative
+    assert argv == [str(installed / "post-create.sh")]
+
+    dockerfile = (devcontainer / config["build"]["dockerfile"]).read_text()
+    assert f"install -d -o root -g root -m 0755 {installed}" in dockerfile
+    assert f"COPY --chown=0:0 --chmod=0755 post-create.sh fabric-terminal.sh {installed}/" in dockerfile
+    assert dockerfile.index("USER root") < dockerfile.index("COPY --chown") < dockerfile.index("USER vscode")
+
+    for name in ("post-create.sh", "fabric-terminal.sh"):
+        script = devcontainer / name
         assert script.is_file() and not script.is_symlink()
-        assert script.stat().st_mode & 0o002 == 0
         assert script.read_text().startswith("#!/usr/bin/env bash\nset -euo pipefail")
-    setup = (root / argv[1]).read_text()
+    setup = (devcontainer / "post-create.sh").read_text()
     assert setup.index("uv sync --frozen") < setup.index("npm ci --ignore-scripts")
     commands = "\n".join(line for line in setup.splitlines() if not line.startswith("#"))
     assert "auth login" not in commands and "auth status" not in commands and "workshop.live --help" in commands
     assert re.search(r'"version":\s*"2[2-9]\.', json.dumps(config["features"]))
+
+
+def test_installed_post_create_rejects_non_workshop_directory(tmp_path):
+    source = Path(__file__).resolve().parents[1] / ".devcontainer/post-create.sh"
+    script = tmp_path / "post-create.sh"
+    script.write_bytes(source.read_bytes())
+    result = subprocess.run(
+        ["/bin/bash", str(script)], cwd=tmp_path, env={"PATH": str(tmp_path)},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode != 0
+    assert "Run this hook from the workshop checkout" in result.stderr
 
 
 def test_copilot_lock_is_complete_and_public_registry_only():

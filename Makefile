@@ -6,12 +6,15 @@ NOTEBOOK ?= bronze
 PARTICIPANT ?=
 APPROVE_WORKSPACE ?=
 TIMEOUT ?= 900
-export APPROVE_PLAN CONFIG NOTEBOOK PARTICIPANT APPROVE_WORKSPACE TIMEOUT
+RUN ?=
+CAPACITY ?=
+STEP ?= workspace
+export APPROVE_PLAN CONFIG NOTEBOOK PARTICIPANT APPROVE_WORKSPACE TIMEOUT RUN CAPACITY STEP
 
 .PHONY: setup config discover curate source.months offline data.build test lint build gates \
 	dict.validate notebooks.build notebooks.check expected.build expected.check \
 	report.fault report.check report.plan report.repair report.restore \
-	fabric.preflight fabric.inventory fabric.publish fabric.run fabric.results
+	fabric.preflight fabric.inventory fabric.publish fabric.run fabric.results fabric.rehearsal
 
 setup:
 	$(UV) sync --frozen
@@ -80,6 +83,11 @@ fabric.run:
 fabric.results:
 	$(PY) -m workshop.live --config "$$CONFIG" get-results \
 		--notebook "$$NOTEBOOK" --participant "$$PARTICIPANT"
+
+fabric.rehearsal:
+	$(UV) run --frozen python -m workshop.chat_auth --config "$$CONFIG" run rehearsal \
+		--run "$$RUN" --capacity-id "$$CAPACITY" --timeout "$$TIMEOUT" "$$STEP" \
+		--notebook "$$NOTEBOOK" --approve-workspace "$$APPROVE_WORKSPACE" --approve-plan "$$APPROVE_PLAN"
 
 test:
 	$(PY) -m pytest

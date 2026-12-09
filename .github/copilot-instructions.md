@@ -5,6 +5,9 @@ Configuration is [demo.yaml](../demo.yaml); source grain/keys/semantics and appr
 quality decisions are [data-model/dictionary.json](../data-model/dictionary.json);
 the core semantic contract is [data-model/model.json](../data-model/model.json).
 Do not treat the deliberately imperfect vendor dictionary as canonical.
+Use the relevant repository skill and the current
+[participant prompt](../docs/participant-prompts.md). For MCP, send public
+product questions only, without local configuration, IDs, or customer context.
 
 Use named Make targets. Prefer verified Fabric CLI -> REST -> T-SQL. Local gates
 must never call live services. Scripts are noninteractive and fail closed;

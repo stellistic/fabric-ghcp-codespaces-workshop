@@ -6,6 +6,7 @@ minimal diff, repair and prove the same regression now passes. Budget: 40 minute
 **Inputs:** curated synthetic data from Lab 2, the healthy model contract,
 [independent source SQL](../../queries/monthly-source.sql), and
 [monthly DAX](../../queries/monthly.dax).
+Use the [Chat prompts](../../docs/participant-prompts.md) for diagnosis and approval.
 The fault is an inactive production-to-Date relationship in a **copy**, never a
 production model. The offline implementation simulates only propagation of that
 Date filter for `Actual Units`; it does not execute DAX or prove a real service works.
@@ -88,6 +89,29 @@ After a live semantic-definition change, complete the separately approved model
 metadata refresh and verify query readiness before judging business results.
 The host rehearsal encountered missing-table query metadata immediately after
 an update; a successful definition write alone was not acceptance evidence.
+
+### Saved synthetic report
+
+After the live model is healthy and its checks pass, use the reviewed
+[native scaffold and guarded publication](../../docs/rehearsal.md#approved-native-report-scaffold)
+for that exact run-owned model. For offline inspection only, generate a
+payload without publishing:
+
+```bash
+mkdir -p results
+uv run --frozen python -m workshop.report_definition --model-id VERIFIED_MODEL_UUID \
+  --scaffold .state/APPROVED_NATIVE_REPORT.json \
+  > results/report-create.json
+```
+
+The live publish runner rechecks the model's exact workspace and ID and checks
+that the report's name has no collision. It uses the
+[Fabric Create Report API](https://learn.microsoft.com/en-us/rest/api/fabric/report/items/create-report)
+only in the same approved synthetic workspace. Reconcile a pending operation
+before any retry. A nonempty definition is not a
+render check: open the saved report, compare the cards and monthly trend to the
+independent checks, and select a plant to verify the other visuals respond.
+Do not reuse this synthetic acceptance baseline for a customer model.
 
 **Independent challenge:** investigate a different month/filter without having
 Copilot suggest the expected answer first. Explain why a correct total or plant

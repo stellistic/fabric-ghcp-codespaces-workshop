@@ -9,7 +9,8 @@ outcome: explain manufacturing output by month and site without losing records.
 Read the canonical dictionary only **after** forming the first evidence-based
 observations; it is the facilitator's answer contract, not vendor evidence.
 
-Paste this task brief into **GitHub Copilot CLI** in the Codespaces terminal:
+Paste this task brief into **GitHub Copilot Chat (Agent)** in the browser
+Codespace. Run [the readiness prompt](../../docs/participant-prompts.md) first:
 
 ```text
 Outcome: assess whether these synthetic extracts can support trusted monthly

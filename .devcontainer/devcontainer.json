@@ -10,7 +10,7 @@
     }
   },
   "remoteUser": "vscode",
-  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postCreateCommand": "/usr/local/libexec/fabric-workshop/post-create.sh",
   "customizations": {
     "vscode": {
       "extensions": [

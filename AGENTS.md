@@ -31,7 +31,8 @@ Read this file, [demo.yaml](demo.yaml), [the canonical dictionary](data-model/di
 - Use deterministic fixtures, TDD for new behavior and strict external-input
   validation. Python standard library is preferred; no ad hoc mega-framework.
 - Keep secrets, `.env`, local overrides, customer data/metadata, logs, state,
-  results, screenshots and notebook outputs out of commits.
+  results, raw screenshots and notebook outputs out of commits. Only separately
+  approved, reviewed, redacted synthetic tutorial images may be included.
 - Only copy tracked, approved synthetic source assets. Do not copy environments,
   caches, old event schedules, recordings, internal correspondence or identities.
 - Run `make gates` and exercise the offline lab before declaring completion.
