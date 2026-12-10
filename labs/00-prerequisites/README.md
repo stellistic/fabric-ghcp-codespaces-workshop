@@ -12,12 +12,23 @@ Nothing needs to be installed on your laptop.
 ## 1. Open the reviewed browser Codespace
 
 1. Open the workshop repository and switch to the branch the facilitator gave
-   you. Select **Code → Codespaces → Create codespace**. Check the branch before
-   creating it; Codespaces usage may be metered. Wait for setup to finish.
+   you. Select **Code → Codespaces**. Use **New with options** under **…** if
+   you need to confirm the branch or machine before creating it. Codespaces
+   usage may be metered. Wait for setup to finish.
+
+   ![GitHub Code menu with Codespaces and New with options highlighted](images/01-open-codespaces.png)
+
+   ![Codespace creation form with the branch, machine type and Create codespace button highlighted](images/02-create-codespace.png)
+
 2. If you see **Restricted Mode**, open the Command Palette from the **View**
    menu and run **Workspaces: Manage Workspace Trust**. After reviewing the
    workshop repo, trust only its folder, and only if your organization allows it.
+   If the dialog that opens when you create a terminal already offers
+   **Trust Folder & Continue**, review that exact folder before selecting it.
    If policy blocks it, stop; do not trust a parent folder or change policy.
+
+   ![Real Workspace Trust prompt with Trust Folder and Continue highlighted](images/03-review-workspace-trust.png)
+
 3. Open **Terminal → New Terminal** in the browser editor. This is the remote
    Codespace terminal, not your laptop terminal. From the workshop folder:
 
@@ -31,6 +42,8 @@ Nothing needs to be installed on your laptop.
    environment and imports; it does not log in, install dependencies or call
    a network service. If setup is blocked, use the
    [Codespaces troubleshooting guide](../../docs/codespaces.md).
+
+   ![Codespace terminal showing OFFLINE_CHECKS_PASSED, Fabric not checked, and the saved report path](images/04-run-offline-check.png)
 
 ## 2. Verify GitHub Copilot in this workspace
 
@@ -47,7 +60,9 @@ Nothing needs to be installed on your laptop.
    send tenant, account or workspace details to that server. If Learn is
    blocked, use the linked public docs and mark MCP as not checked.
 
-![Actual Copilot Chat with the harness title and Allow Once for a public Microsoft Learn query highlighted](images/copilot-readiness-and-allow-once.png)
+![Lab 0 Copilot Chat showing the session title, public Microsoft Learn query, and Allow Once](images/05-review-copilot-tool.png)
+
+![Lab 0 Copilot readiness result with the Git revision, workshop skill, and public documentation search highlighted](images/06-verify-copilot-readiness.png)
 
 **Offline lane:** after the workspace command succeeds, go to
 [Lab 1](../01-discovery/README.md). Skip steps 3 and 4 below.
@@ -79,7 +94,8 @@ synthetic target.
    account screen, credentials, or sign-in URL. If you see a Conditional Access,
    MFA, compliant-device, or permissions block, stop and give the facilitator
    only the error category. Do not retry with a personal account or bypass policy.
-4. In the terminal run the checker again. Replace the placeholders with the
+4. Open a **new Codespace terminal** so the sign-in output and code are no
+   longer visible. Run the checker there. Replace the placeholders with the
    facilitator's values; do not paste them into the public documentation MCP.
 
    ```bash
@@ -91,13 +107,16 @@ synthetic target.
    read the exact workspace and verify capacity assignment, with zero Fabric
    mutations. It does not prove the capacity is active, that you can run Spark
    or write items, or that Chat can access Fabric.
+
+   ![Lab 0 terminal showing LIVE_READ_CHECKS_PASSED, Entra sign-in, read-only Fabric workspace and saved JSON checks](images/07-run-live-terminal-check.png)
+
 5. Hide the terminal after sign-in, then paste the
    [read-only live preflight prompt](../../docs/participant-prompts.md#2a-live-preflight)
    into the same Codespace's Copilot Agent. Check its zero-mutation result before
    continuing. Ask the facilitator to confirm licenses, capacity state, and
    narrowly scoped write permissions. Do not enable writes in Lab 0.
 
-![Actual Copilot preflight showing exit zero, verified capacity assignment and zero Fabric mutations; workspace and run redacted](images/fabric-read-only-preflight.png)
+![Lab 0 Copilot Agent preflight showing exit zero, verified capacity assignment and zero Fabric mutations; target details redacted](images/08-verify-copilot-fabric-preflight.png)
 
 ## 4. Live reporting only: open Power BI Viewing mode
 
@@ -107,6 +126,10 @@ mode. Browser report access is a different check from terminal or Chat access.
 If all you see is a sign-in or access request, report that blocker without
 requesting broad permissions. See the
 [annotated viewing example](../03-reporting/README.md#verify-the-saved-report).
+
+![Power BI ribbon with the Viewing mode selector highlighted](images/09-check-power-bi-viewing.png)
+
+![Rendered test report with the three KPI cards, month chart, and plant chart highlighted](images/10-check-test-report-renders.png)
 
 ## Share your result
 
@@ -128,3 +151,6 @@ facilitator's approved channel, not a public issue or commit.
 **If your Codespace stopped:** a restart can clear the temporary sign-in.
 Use the [resume checklist](../../docs/rehearsal.md#resume-after-an-interruption);
 do not create a second copy of the workshop items.
+
+The annotated images on this page are from a real Lab 0 trial. Browser tabs,
+account and workspace identifiers, and sign-in screens are omitted.
