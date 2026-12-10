@@ -140,6 +140,19 @@ def test_dax_uses_relative_model_route_in_powerbi_audience(rehearsal, cli):
     ]
 
 
+def test_report_readback_verifies_the_authoritative_binding(rehearsal, cli):
+    rehearsal.deadline = live.time.monotonic() + 30
+    cli.replies = [response({"id": OPERATION, "datasetId": ITEM}), response({"id": OPERATION, "datasetId": WORKSPACE})]
+
+    rehearsal._check_report_binding(OPERATION, ITEM)
+    with pytest.raises(LiveError, match="report binding"):
+        rehearsal._check_report_binding(OPERATION, ITEM)
+
+    assert all(call[:8] == [
+        "fab", "api", f"groups/{WORKSPACE}/reports/{OPERATION}", "-A", "powerbi", "-X", "get", "--show_headers",
+    ] for call in cli.calls)
+
+
 def test_onelake_put_binds_uuid_and_refuses_overwrite_or_redirect(rehearsal, monkeypatch):
     calls = []
 

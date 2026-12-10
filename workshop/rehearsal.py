@@ -17,7 +17,7 @@ from pathlib import Path
 
 from workshop.config import Config, load_config
 from workshop.live import MAX_BYTES, NOTEBOOKS, ROOT, LiveAdapter, LiveError, _digest, _encoded, _object, _uuid
-from workshop.report_definition import build_report, load_scaffold
+from workshop.report_definition import build_report, load_scaffold, verify_report_definition
 from workshop.reporting import DATE_EDGE, compare_months, source_months
 
 ITEMS = {
@@ -502,6 +502,11 @@ class Rehearsal(LiveAdapter):
             raise LiveError("the plant DAX total did not match the synthetic baseline")
         return {"production_months": len(rows), "actual_units": TOTAL, "sg01_actual_units": PLANT}
 
+    def _check_report_binding(self, report: str, model: str) -> None:
+        binding = self._ok(self._api("", report_id=report))
+        if binding.get("id") != report or binding.get("datasetId") != model:
+            raise LiveError("saved Power BI report binding does not match the owned report and model")
+
     def _report(self, item: str, digest: str | None, *, apply: bool) -> dict:
         if self._receipt("restored-dax").get("item_id") != item:
             raise LiveError("verify the model restored before preparing a report")
@@ -515,12 +520,11 @@ class Rehearsal(LiveAdapter):
             return {"sha256": reviewed, "report_name": self._name("report"), "visuals": 5}
         report_id = self._create("report", payload)
         definition = self._definition("report", report_id, "PBIR")
-        actual_parts = {
-            part["path"]: part for part in definition["parts"] if part["path"] != ".platform"
-        }
-        expected_parts = {part["path"]: part for part in payload["definition"]["parts"]}
-        if actual_parts != expected_parts:
-            raise LiveError("report definition readback differs; saved visuals and binding are not verified")
+        try:
+            verify_report_definition(item, payload["definition"], definition)
+        except ValueError as error:
+            raise LiveError(f"report definition readback differs: {error}") from None
+        self._check_report_binding(report_id, item)
         return {"report_url": f"https://app.powerbi.com/groups/{self.workspace}/reports/{report_id}",
                 "definition": "Verified", "rendering": "Requires browser verification"}
 

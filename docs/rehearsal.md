@@ -97,6 +97,10 @@ the publish stage is blocked; do not replace it with guessed metadata.
 After publication, **operator** opens the saved link in Power BI *Viewing*
 mode and checks layout and plant selection per the
 [participant checkpoint](participant-prompts.md#4-publish-and-inspect-the-report).
+Power BI can expand `definition.pbir`'s connection string on readback.
+The runner verifies the exact model ID in the connection and the authoritative
+report metadata, with all visuals and other public parts unchanged.
+If a readback fails after creation, reconcile the saved item before any retry.
 Keep screenshots and exact links private until review and redaction.
 
 ## Closeout

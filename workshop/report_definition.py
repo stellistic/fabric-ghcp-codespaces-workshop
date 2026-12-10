@@ -149,6 +149,41 @@ def build_report(model_id: str, export: dict) -> dict:
     }
 
 
+def verify_report_definition(model_id: str, expected: dict, actual: dict) -> None:
+    expected_values, expected_parts = _parts({"definition": expected})
+    actual_values, actual_parts = _parts({"definition": actual})
+    if expected_parts.keys() != actual_parts.keys():
+        raise ValueError("saved PBIR part paths differ")
+    path = "definition.pbir"
+    if any(actual_parts[k] != expected_parts[k] for k in expected_parts if k != path):
+        raise ValueError("saved report visuals or resources differ")
+    before, after = expected_values.get(path), actual_values.get(path)
+    _dict(before)
+    _dict(after)
+    if ({k: v for k, v in before.items() if k != "datasetReference"}
+            != {k: v for k, v in after.items() if k != "datasetReference"}):
+        raise ValueError("saved PBIR changed outside the model connection")
+    if ({k: v for k, v in expected_parts[path].items() if k != "payload"}
+            != {k: v for k, v in actual_parts[path].items() if k != "payload"}):
+        raise ValueError("saved PBIR part metadata differs")
+    reference = _dict(after.get("datasetReference"))
+    binding = _dict(reference.get("byConnection"))
+    string = binding.get("connectionString")
+    if set(reference) != {"byConnection"} or set(binding) != {"connectionString"} or not isinstance(string, str):
+        raise ValueError("saved PBIR has no explicit service model connection")
+    # The service expands the connection string; retain exact model verification.
+    pairs = [entry.strip().partition("=") for entry in string.split(";") if entry.strip()]
+    keys = [key.strip().casefold() for key, _, _ in pairs]
+    if (len(keys) != len(set(keys)) or not all(sep and value.strip() for _, sep, value in pairs)
+            or set(keys) not in ({"semanticmodelid"}, {
+                "data source", "initial catalog", "integrated security", "semanticmodelid",
+            })):
+        raise ValueError("saved PBIR service connection is ambiguous or unrecognized")
+    target = next(value.strip() for key, _, value in pairs if key.strip().casefold() == "semanticmodelid")
+    if target.casefold() != model_id:
+        raise ValueError("saved PBIR references a different model")
+
+
 def load_scaffold(path: Path) -> dict:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_BYTES:
         raise ValueError("provide a reviewed local PBIR export within the size bound")

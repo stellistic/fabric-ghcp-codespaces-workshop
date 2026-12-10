@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from workshop import report_definition
 from workshop.report_definition import build_report
 
 MODEL = "f2a7744c-f12f-47ec-8e26-a2e013a5e59d"
@@ -63,6 +64,36 @@ def test_rebind_changes_only_the_binding_and_drops_platform(scaffold):
     assert next(item["payload"] for item in scaffold["definition"]["parts"] if item["path"] == "definition.pbir") == (
         before["definition.pbir"]
     )
+
+
+def test_readback_accepts_native_service_connection_normalization(scaffold):
+    expected = build_report(MODEL, scaffold)["definition"]
+    actual = {"parts": [
+        part("definition.pbir", {
+            "version": "4.0",
+            "datasetReference": {"byConnection": {"connectionString": (
+                f"Data Source=service;initial catalog=workshop;integrated security=ClaimsToken;semanticmodelid={MODEL}"
+            )}},
+        }) if item["path"] == "definition.pbir" else item
+        for item in expected["parts"]
+    ]}
+
+    report_definition.verify_report_definition(MODEL, expected, actual)
+
+
+@pytest.mark.parametrize("changed_path", ["definition.pbir", f"definition/pages/{PAGE}/visuals/units/visual.json"])
+def test_readback_rejects_model_binding_or_visual_drift(scaffold, changed_path):
+    expected = build_report(MODEL, scaffold)["definition"]
+    actual = {"parts": [
+        part(changed_path, {
+            "version": "4.0",
+            "datasetReference": {"byConnection": {"connectionString": "semanticmodelid=wrong-model"}},
+        }) if item["path"] == changed_path else item
+        for item in expected["parts"]
+    ]}
+
+    with pytest.raises(ValueError):
+        report_definition.verify_report_definition(MODEL, expected, actual)
 
 
 @pytest.mark.parametrize("path", [

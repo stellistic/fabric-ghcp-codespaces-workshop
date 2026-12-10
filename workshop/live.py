@@ -201,11 +201,16 @@ class LiveAdapter:
             raise LiveError("Fabric CLI returned invalid JSON (raw output suppressed)") from None
 
     def _api(self, route: str, *, method: str = "get", body: dict | None = None,
-             token: str | None = None, model_id: str | None = None) -> Response:
+             token: str | None = None, model_id: str | None = None, report_id: str | None = None) -> Response:
         # Routes originate exclusively from validated UUIDs and fixed strings in this module.
         if method not in ("get", "post"):
             raise LiveError("unsupported internal route")
-        if model_id is not None:
+        if report_id is not None:
+            if method != "get" or route or body is not None or token is not None or model_id is not None:
+                raise LiveError("unsupported Power BI report route")
+            args = ["api", f"groups/{self.workspace}/reports/{_uuid(report_id)}",
+                    "-A", "powerbi", "-X", "get", "--show_headers"]
+        elif model_id is not None:
             # `fab api -A powerbi` supplies the service origin and API prefix.
             target = f"groups/{self.workspace}/datasets/{_uuid(model_id)}"
             if (method, route) not in (
