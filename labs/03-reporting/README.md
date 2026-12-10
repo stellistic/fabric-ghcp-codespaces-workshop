@@ -1,120 +1,84 @@
+[Workshop home](../../README.md) | [Previous: Lab 2](../02-curation-model/README.md)
+
 # Lab 3: diagnose repeated monthly figures
 
-**Outcome:** reproduce a controlled defect, explain the evidence, review a
-minimal diff, repair and prove the same regression now passes. Budget: 40 minutes.
+The report's grand total can be right even when every month is wrong.
+Investigate the Date relationship, test the smallest safe change, and
+compare each month against independent source SQL. Keep **Copilot → Agent**
+open in the same browser Codespace. Use the same lane as Lab 2.
 
-**Inputs:** curated synthetic data from Lab 2, the healthy model contract,
-[independent source SQL](../../queries/monthly-source.sql), and
-[monthly DAX](../../queries/monthly.dax).
-Use the [Chat prompts](../../docs/participant-prompts.md) for diagnosis and approval.
-The fault is an inactive production-to-Date relationship in a **copy**, never a
-production model. The offline implementation simulates only propagation of that
-Date filter for `Actual Units`; it does not execute DAX or prove a real service works.
+## Offline lane: reproduce and repair
 
-```bash
-make report.fault
-make report.check
-```
+1. Paste the [offline fault prompt](../../docs/participant-prompts.md#reproduce-the-offline-problem).
+   Review that Copilot will use only a local copy. After you allow the scoped
+   command, the check should fail: months repeat **1,032,704**. Open
+   `results/monthly-check.json` using **Quick Open** before running later
+   checks that replace it. The original fixture remains in ignored local state.
+2. Paste the [offline repair review prompt](../../docs/participant-prompts.md#review-the-offline-repair).
+   Inspect `results/repair-plan.json`: the only change should restore the
+   production-to-Date relationship. Check the original snapshot, exact plan
+   digest, and rollback before approving a write. If the fixture changed since
+   that plan, stop and get a new review rather than forcing it through.
+3. Paste the [offline repair prompt](../../docs/participant-prompts.md#verify-the-offline-repair).
+   In the tool request, verify the approved plan digest. After it runs, reopen
+   `results/monthly-check.json`: **30 matching months, no differences**, same
+   grand total. This is a local Date-filter simulator, not a DAX engine.
+4. Explain in one sentence why the correct grand total was not enough.
+   Go to [finish and close out](#finish-and-close-out). The offline lane
+   does not publish to Power BI.
 
-The second command **must fail**: each month repeats the overall 1,032,704 units.
-Keep `results/monthly-check.json` as before evidence. The original healthy fixture
-is preserved in `.state/model.original.json`.
+## Live lane: test the fault and publish
 
-```text
-Outcome: diagnose repeated monthly Actual Units in this disposable synthetic
-copy. Read AGENTS.md. Compare raw-source SQL, curated facts, model relationships
-and the Actual Units SUM definition. Do not blame an actual customer report.
-Consider date coverage, row grain, duplicate joins, relationship activity and
-direction, and measures that remove date filters. State evidence versus
-hypotheses. Run make report.check to reproduce; propose the smallest repair.
-Use make report.plan and show the one-edge diff, base SHA and rollback evidence.
-Stop for approval. Never reset every measure, change source totals or edit a live
-model to make a card look right. After approval, apply only the reviewed hash
-and independently rerun monthly reconciliation plus local regression checks.
-```
+Start from the healthy, run-owned synthetic model verified in Lab 2, not a
+production or previous-run model. Keep the same workspace and receipts.
 
-```bash
-make report.plan
-# Inspect results/repair-plan.json. After approval, paste the exact sha256:
-make report.repair APPROVE_PLAN=<reviewed-sha256>
-make report.check
-```
+| Step | What to paste into Copilot Agent, and what to review | What success looks like |
+|---|---|---|
+| 1. Review the fault | [Plan the Date fault](../../docs/participant-prompts.md#plan-the-live-date-fault). Compare the baseline against source SQL. Inspect the healthy snapshot and the diff; only the production-to-Date edge may become inactive. | A saved plan and restore path for the exact run-owned model. No model write yet. |
+| 2. Run and restore | [Run the reviewed fault and restore](../../docs/participant-prompts.md#run-the-reviewed-live-fault-and-restore). Check the scope and full plan digest in the proposed command, then approve once. | The faulty DAX repeats the grand total (and may include a blank row). The restored DAX has 30 matching months, no blank month, and 1,032,704 units total. There are terminal receipts for the fault and restore. |
+| 3. Plan the report | [Prepare the report plan](../../docs/participant-prompts.md#prepare-the-report-plan). Check that the organizer's native scaffold passed its fingerprint and visual-role checks and that the target is the verified restored model. | One plan for a report with three cards, a monthly line chart, and one plant chart. No publish yet. |
+| 4. Publish once | [Publish the reviewed report](../../docs/participant-prompts.md#publish-the-reviewed-report). Confirm exact target and reviewed digest in the tool request. | One saved report with verified model binding and a link. If the command errors after creation, use the [read-only report check](../../docs/rehearsal.md#resume-after-an-interruption); don't publish another copy. |
 
-**Outputs:** before snapshot, reviewed SHA-bound plan, pre-repair snapshot,
-and passing independent reconciliation. A changed model invalidates the plan;
-investigate the drift and obtain a fresh review rather than forcing it through.
-Rollback restores the captured healthy fixture only after approval of the
-current file SHA: `make report.restore APPROVE_PLAN=<current-model-file-sha256>`.
-`report.fault` refuses to overwrite an existing exercise; archive local evidence
-and explicitly remove only `.state/model.json` before starting a fresh attempt.
+![Earlier browser rehearsal highlighting only the production-to-Date relationship change and where to review the plan digest](images/review-date-fault.png)
 
-**Acceptance:** all **30 production months** appear exactly once, integer units
-match independently in every month and in the overall total. Missing/extra
-months, duplicate month rows, nulls, non-finite quantities, fractional counts,
-or a rearrangement with the same grand total fail. Counts use **zero tolerance**.
-Rounded headline rates use absolute tolerance 0.00005 only; revenue uses 0.01.
-Actual DAX can also expose a virtual blank/unknown month when Date filtering is
-disconnected. Keep that row in the evidence and reject it; do not filter it away
-just to match the expected month count. The narrow offline simulator does not
-attempt to reproduce every engine-generated row.
+![Earlier browser rehearsal showing a verified native scaffold and a separate read-only report plan](images/prepare-report-plan.png)
 
-**Live extension:** use a separately approved copied model, snapshot its
-definition, and inspect 07's scoped plan. Do **not** inject this fault into a real
-customer model. Execute the monthly DAX in Fabric's supported browser query
-surface or approved semantic-link notebook with explicit workspace/model IDs.
-Run [monthly-fabric.sql](../../queries/monthly-fabric.sql) in the approved SQL
-analytics endpoint's browser editor as the separate relational source check;
-confirm its result also agrees with the raw-source oracle for the same synthetic
-version. An item inventory or a successful model refresh is not reconciliation.
-Export approved results into ignored `results/`; normalize to:
+[Independent source SQL](../../queries/monthly-source.sql) and
+[monthly DAX](../../queries/monthly.dax) answer the same question through
+different paths. Check every month, not just a grand total. Missing, duplicate
+or blank months count as failures in the healthy result, even if the total
+matches. Preserve the faulty result, including a blank row if present. If
+restoration or a write is uncertain, stop; don't continue to report publication.
 
-```json
-[
-  {"YearMonth": "2024-01", "Actual Units": 123}
-]
-```
+### Verify the saved report
 
-The number above illustrates shape, not an expected value. Then run:
+1. Open the **saved** run-owned link in a new browser tab in Power BI
+   **Viewing** mode. Sign in privately if asked. Wait until three KPI cards,
+   the monthly Actual Units line and four plant bars have rendered. `1M` is
+   a rounded display value; the verified DAX total is **1,032,704**.
+2. Select the **SG-01** bar. The cards and line should change to that plant.
+   `251K` is rounded; the exact site total is **250,509**.
+3. Click the selected bar again or clear the selection in the visual. Check
+   that all visuals return to the baseline. Do not edit, save, or republish
+   during this viewing check. A saved link or a successful API response is
+   not proof that the report renders.
 
-```bash
-uv run python -m workshop.cli report-check --dax-results results/live-months.json
-```
+![Actual all-plant report with the three cards, monthly line and plant bars annotated](images/report-all-plants.png)
 
-For the synthetic model, compare against this repo's source oracle. For a real
-customer report, use that domain's separately approved source/month SQL and
-definitions instead; the K-Corp numbers are never its acceptance oracle.
-The CLI validates supplied evidence, not its authenticity; record query text,
-timestamp, exact model/workspace, filter context and source version for peer review.
-After a live semantic-definition change, complete the separately approved model
-metadata refresh and verify query readiness before judging business results.
-The host rehearsal encountered missing-table query metadata immediately after
-an update; a successful definition write alone was not acceptance evidence.
+![Same actual report with SG-01 highlighted and changed cards and monthly line annotated](images/report-sg01.png)
 
-### Saved synthetic report
+## Finish and close out
 
-After the live model is healthy and its checks pass, use the reviewed
-[native scaffold and guarded publication](../../docs/rehearsal.md#approved-native-report-scaffold)
-for that exact run-owned model. For offline inspection only, generate a
-payload without publishing:
+Paste the [closeout prompt](../../docs/participant-prompts.md#close-out).
+Check Copilot's summary against your actual evidence. Keep only the approved
+sanitized results; don't include identities, credentials, or exact resource
+IDs in a public issue or commit. For live, confirm the jobs have ended and the
+model is healthy before following [the closeout guide](../../docs/rehearsal.md#closeout).
+For offline, no Fabric resources were created: stop your Codespace through
+GitHub when done. Stopping a Codespace is not deleting it.
 
-```bash
-mkdir -p results
-uv run --frozen python -m workshop.report_definition --model-id VERIFIED_MODEL_UUID \
-  --scaffold .state/APPROVED_NATIVE_REPORT.json \
-  > results/report-create.json
-```
-
-The live publish runner rechecks the model's exact workspace and ID and checks
-that the report's name has no collision. It uses the
-[Fabric Create Report API](https://learn.microsoft.com/en-us/rest/api/fabric/report/items/create-report)
-only in the same approved synthetic workspace. Reconcile a pending operation
-before any retry. A nonempty definition is not a
-render check: open the saved report, compare the cards and monthly trend to the
-independent checks, and select a plant to verify the other visuals respond.
-Do not reuse this synthetic acceptance baseline for a customer model.
-
-**Independent challenge:** investigate a different month/filter without having
-Copilot suggest the expected answer first. Explain why a correct total or plant
-breakdown alone would have missed the Date defect. Finish the
-[customer application record](../../templates/customer-application.md), retaining
-any business definitions that still require an SME.
+**Optional challenge:** explain the same diagnosis for a different filter
+without asking Copilot for the answer first. Use the
+[customer application record](../../templates/customer-application.md) only
+for an explicitly approved real example; the synthetic totals are not the
+acceptance criteria for someone else's model.

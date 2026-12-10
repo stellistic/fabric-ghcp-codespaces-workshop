@@ -140,7 +140,8 @@ def render(src: Path) -> str:
             original_cell["source"] = "require_sandbox()\n" + original_cell["source"]
         cells.append(original_cell)
     if not model:
-        cells.append(cell("code", "require_sandbox()\nemit_run_metadata()\n"))
+        cells.append(cell("code", "require_sandbox()\nemit_run_metadata()\n"
+                          "emit_verification(notebookutils.fs, workspace_id, lakehouse_id)\n"))
     for index, content in enumerate(cells):
         content["id"] = hashlib.sha256(f"{src.name}:{index}".encode()).hexdigest()[:16]
     return json.dumps({"cells": cells, "metadata": METADATA, "nbformat": 4, "nbformat_minor": 5},

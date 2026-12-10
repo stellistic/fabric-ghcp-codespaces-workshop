@@ -75,3 +75,21 @@ def test_ci_does_not_authorize_live_services():
     assert "id-token: write" not in text
     assert "secrets." not in text
     assert "fabric.preflight" not in text
+
+
+def test_participant_prompt_blocks_do_not_need_private_substitutions():
+    guide = (ROOT / "docs/participant-prompts.md").read_text()
+    prompts = re.findall(r"^```text\n(.*?)\n```$", guide, re.M | re.S)
+    assert prompts, "the participant guide must expose copyable text prompts"
+    for prompt in prompts:
+        assert not re.search(r"\b(?:STEP|RUN|CAPACITY|NOTEBOOK|APPROVE_\w+)\s*=", prompt)
+        assert not re.search(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b|<[^>\n]+>|\{\{[^}\n]+\}\}", prompt)
+
+
+def test_lab_links_point_to_real_prompt_sections():
+    guide = (ROOT / "docs/participant-prompts.md").read_text()
+    anchors = {re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+               for title in re.findall(r"^#{1,6} (.+)$", guide, re.M)}
+    for path in (ROOT / "labs").glob("*/README.md"):
+        for use in re.findall(r"participant-prompts\.md#([a-z0-9-]+)\)", path.read_text()):
+            assert use in anchors, f"{path.relative_to(ROOT)} links to missing prompt {use}"

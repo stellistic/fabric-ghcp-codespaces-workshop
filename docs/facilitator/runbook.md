@@ -12,7 +12,7 @@ clinical model. Business and clinical interpretation always needs an SME.
 |---|---|
 | 10:00–10:15 | Requirements and the outcome/context/investigate/evidence/approve/execute/verify/iterate loop; define one domain/report and business owner |
 | 10:15–10:40 | Show how GitHub Copilot helped prepare this workshop: real task briefs, source diffs, failing/passing checks and [preparation trail](../preparation-trail.md); do not live-regenerate everything |
-| 10:40–11:00 | Browser Codespaces, Workspace Trust, Copilot Chat Agent readiness, and separate read-only Fabric metadata preflight; record target and unresolved access blockers |
+| 10:40–11:00 | Review [Lab 0 readiness reports](../../labs/00-prerequisites/README.md); assign each person the live, offline or facilitator-led lane before starting Lab 1 |
 | 11:00–11:40 | [Discovery lab](../../labs/01-discovery/README.md): challenge the dictionary, test keys/joins, distinguish evidence from hypotheses |
 | 11:40–12:00 | [Curation lab](../../labs/02-curation-model/README.md): review a bounded sandbox plan and begin; pre-staged artifacts avoid upload time |
 | 12:00–13:00 | Lunch; optional bounded local/read-only task or already-approved synthetic task with an owner and timeout; no unattended production writes |
@@ -37,7 +37,7 @@ participants.
 | Network | Network owner validates required GitHub/npm/PyPI/Fabric/Power BI endpoints, proxies/private links and browser sign-in without bypassing policy | Pending |
 | Product access | Organizer confirms GitHub Copilot Chat and Agent entitlement, Codespaces policy/budget, Fabric and Power BI licensing | Pending |
 | Sandbox | Platform owner selects existing capacity and isolated workspace/lakehouse/model per pair/person; no shared overwrite target | Pending |
-| One-user POC | Facilitator completes browser onboarding, metadata preflight, notebook round trip and source-to-live-DAX monthly comparison | Pending |
+| One-user POC | Complete the browser path including model, fault/restore, report and Viewing without building through a facilitator terminal | Original synthetic run passed; confirm the current self-guided revision |
 | Group rehearsal | Platform owner measures launch/runtime/throttling at intended attendance and records safe parallelism | Pending |
 | Real domain/report | Data owner supplies approved metadata and source reconciliation; SME agrees grain, measures, month/calendar and filters | Pending |
 
@@ -56,6 +56,24 @@ and fetch its job status. Complete all core notebook/model checks, monthly SQL
 versus actual DAX, and cleanup. Record what worked, the tested versions,
 elapsed times and any policy failures; **do not declare a group ready from a
 local mock test**.
+
+### What to send participants before the workshop
+
+- Share the reviewed repo branch and commit, Codespaces billing/access
+  expectations, and the Lab 0 link. Ask participants to run it from their
+  planned browser and network, then return only the sanitized JSON and manual
+  status for Workspace Trust, Copilot Agent, and Power BI Viewing.
+- For the live lane, assign an isolated synthetic target and unique run slug.
+  Supply the [private assignment pack](../rehearsal.md#organizer-setup-and-private-sign-in)
+  and permission-checked Power BI test report link through an authorized
+  channel. Confirm the browser sign-in route is approved for the learner's
+  tenant and device. Keep new runs separate from the pre-staged fallback.
+- Treat `LIVE_READ_CHECKS_PASSED` as read access only. Confirm Contributor or
+  the action-specific minimum permissions, license and capacity health
+  separately. Route missing Copilot seat/trust to GitHub administrators,
+  device-code/MFA/Conditional Access to the identity owner, and workspace
+  or report access to the Fabric owner. Assign blocked users the offline or
+  facilitator-led lane rather than weakening policy or broadening access.
 
 ### Group rehearsal and capacity
 

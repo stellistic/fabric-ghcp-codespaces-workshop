@@ -1,0 +1,8 @@
+# Organizer only. Replace every placeholder in the ignored workshop.local.yaml.
+version: 1
+revision: REVIEWED_GIT_COMMIT
+run: UNIQUE_RUN_SLUG
+tenant_id: APPROVED_TENANT_ID
+workspace_id: APPROVED_WORKSPACE_ID
+capacity_id: APPROVED_CAPACITY_ID
+scaffold_sha256: REVIEWED_NATIVE_REPORT_FILE_SHA256

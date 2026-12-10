@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from workshop.assignment import ASSIGNMENT_FILE, load_assignment
 from workshop.config import load_config
 from workshop.live import ROOT, LiveError, _uuid
 
@@ -26,6 +27,15 @@ def verify_ram(mountinfo: str, swaps: str) -> None:
         raise LiveError("RAM profile requires a verified /dev/shm tmpfs and no active swap")
 
 
+def verify_codespace_ram() -> None:
+    if sys.platform != "linux" or os.environ.get("CODESPACES") != "true" or RAM.resolve() != RAM:
+        raise LiveError("the volatile profile is for an approved Linux Codespace only")
+    try:
+        verify_ram(Path("/proc/self/mountinfo").read_text(), Path("/proc/swaps").read_text())
+    except OSError:
+        raise LiveError("could not verify RAM profile storage or swap status") from None
+
+
 def require_private_directory(path: Path) -> Path:
     info = path.lstat()
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
@@ -39,7 +49,7 @@ def profile_name(root: Path, tenant: str) -> str:
 
 
 def profile_environment(profile: Path) -> dict[str, str]:
-    excluded = ("AZURE_", "ARM_", "FABRIC_", "POWERBI_", "XDG_", "MSAL_")
+    excluded = ("AZURE_", "ARM_", "FAB_", "FABRIC_", "POWERBI_", "XDG_", "MSAL_")
     env = {key: value for key, value in os.environ.items() if not key.startswith(excluded)}
     return env | {
         "HOME": str(profile),
@@ -117,9 +127,12 @@ def main() -> int:
                 shutil.rmtree(require_private_directory(profile))
             print("No volatile profile remains for this checkout and tenant.")
             return 0
-        verify_ram(Path("/proc/self/mountinfo").read_text(), Path("/proc/swaps").read_text())
+        verify_codespace_ram()
         os.umask(0o077)
         if args.action == "login":
+            assignment = ROOT / ASSIGNMENT_FILE
+            if assignment.exists() or assignment.is_symlink():
+                load_assignment(ROOT, config_path, config)
             _login(profile, tenant)
             return 0
         if any(arg == "--config" or arg.startswith("--config=") for arg in args.args):

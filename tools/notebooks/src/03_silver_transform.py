@@ -289,6 +289,7 @@ by_reason = {r["DqReason"]: r["count"] for r in spark.table("silver.dq_rejects")
 print("\nquarantined by reason:", by_reason)
 assert by_reason == EXPECTED_REJECTS, f"Unexpected quarantine breakdown: {by_reason}"
 assert not problems, f"Row counts differ for: {problems}"
+RUN_CHECKS["quarantined_rows"] = sum(by_reason.values())
 print("\nSilver facts complete. Next: 04_silver_dims_catchup for product, customer and plant dimensions.")
 
 # %% [markdown]

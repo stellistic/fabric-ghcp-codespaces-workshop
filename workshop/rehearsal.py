@@ -11,13 +11,14 @@ import re
 import subprocess
 import sys
 import time
-from dataclasses import replace
+from dataclasses import asdict, replace
 from email.utils import formatdate
 from pathlib import Path
 
+from workshop.assignment import ASSIGNMENT_FILE, CONFIG_FILE, Assignment, load_assignment, private_file
 from workshop.config import Config, load_config
 from workshop.live import MAX_BYTES, NOTEBOOKS, ROOT, LiveAdapter, LiveError, _digest, _encoded, _object, _uuid
-from workshop.report_definition import build_report, load_scaffold
+from workshop.report_definition import build_report, load_scaffold, verify_report_definition
 from workshop.reporting import DATE_EDGE, compare_months, source_months
 
 ITEMS = {
@@ -26,11 +27,12 @@ ITEMS = {
     "report": ("Report", "reports"),
 }
 WRITES = ("lakehouse", "stage", "notebooks", "model", "configure", "fault", "restore", "publish")
-READS = ("workspace", "status", "plan-model", "verify", "plan-fault", "plan-report")
+READS = ("workspace", "status", "verify-notebook", "plan-model", "verify", "plan-fault", "plan-report", "verify-report")
 MODEL_KEYS = ("fromTable", "fromColumn", "toTable", "toColumn")
 TOTAL = 1032704
 PLANT = 250509
 FILE_LIMIT = 1024 * 1024
+DIMENSIONS = ("dim_product", "dim_customer", "dim_plant")
 
 
 def _one(value: object) -> dict:
@@ -139,7 +141,8 @@ def _normalize(database: dict) -> dict:
 
 
 class Rehearsal(LiveAdapter):
-    def __init__(self, config: Config, run: str, capacity: str, *, root: Path = ROOT, timeout: int = 600):
+    def __init__(self, config: Config, run: str, capacity: str, *, root: Path = ROOT, timeout: int = 600,
+                 assignment: Assignment | None = None):
         super().__init__(config, root=root, timeout=timeout)
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,19}", run):
             raise LiveError("use a short lowercase synthetic run slug")
@@ -147,6 +150,7 @@ class Rehearsal(LiveAdapter):
             raise LiveError("leave Lakehouse and model IDs null; this runner manages only its own artifacts")
         self.run = run
         self.capacity = _uuid(capacity)
+        self.assignment = assignment
         self.identity = {
             "tenant": _uuid(config.fabric.tenant_id), "workspace": _uuid(self.workspace),
             "capacity": self.capacity, "run": run,
@@ -251,17 +255,23 @@ class Rehearsal(LiveAdapter):
         return token
 
     def _file_request(self, token: str, item: str, relative: str, method: str,
-                      *, directory: bool = False, data: bytes | None = None) -> tuple[int, bytes]:
+                      *, directory: bool = False, data: bytes | None = None,
+                      verification: bool = False) -> tuple[int, bytes]:
         item = _uuid(item)
-        if directory and (relative not in ("", "plant") or method not in ("HEAD", "PUT")):
+        if verification:
+            if (directory or method != "GET" or data is not None
+                    or re.fullmatch(r"ghcp_[a-z][a-z0-9_]{0,19}_[0-9a-f]{12}\.json", relative) is None):
+                raise LiveError("unsupported OneLake verification read")
+        elif directory and (relative not in ("", "plant") or method not in ("HEAD", "PUT")):
             raise LiveError("unsupported OneLake directory operation")
-        if not directory and (re.fullmatch(r"plant/[A-Za-z0-9]+\.csv", relative) is None
-                              or method not in ("GET", "PUT")):
+        elif not directory and (re.fullmatch(r"plant/[A-Za-z0-9]+\.csv", relative) is None
+                                or method not in ("GET", "PUT")):
             raise LiveError("unsupported OneLake file operation")
         # Both endpoints bind by workspace/item UUID; never follow a response redirect.
         host = "onelake.dfs.fabric.microsoft.com" if directory else "onelake.blob.fabric.microsoft.com"
         suffix = "?resource=directory" if directory and method == "PUT" else ""
-        path = f"/{self.workspace}/{item}/Files/landing/{relative}{suffix}"
+        folder = "workshop/verification" if verification else "landing"
+        path = f"/{self.workspace}/{item}/Files/{folder}/{relative}{suffix}"
         headers = {"Authorization": f"Bearer {token}", "x-ms-version": "2021-06-08",
                    "x-ms-date": formatdate(usegmt=True)}
         if method == "PUT":
@@ -275,8 +285,9 @@ class Rehearsal(LiveAdapter):
             response = conn.getresponse()
             if response.status not in ((201,) if method == "PUT" else (200, 404)):
                 raise LiveError(f"OneLake HTTP {response.status}; reconcile the exact path before retry")
-            body = response.read(FILE_LIMIT + 1) if method == "GET" and response.status == 200 else b""
-            if len(body) > FILE_LIMIT:
+            limit = 8192 if verification else FILE_LIMIT
+            body = response.read(limit + 1) if method == "GET" and response.status == 200 else b""
+            if len(body) > limit:
                 raise LiveError("OneLake response exceeds the synthetic file size bound")
             return response.status, body
         except (OSError, http.client.HTTPException):
@@ -313,7 +324,48 @@ class Rehearsal(LiveAdapter):
         self._save("staged", {"scope": self.identity, "item_id": item_id, "hashes": hashes})
         return {"verified_files": len(hashes)}
 
-    def _notebooks(self, notebook: str | None, approval: str | None) -> dict:
+    def _notebook_evidence(self, notebook: str, lakehouse: str, batch: str) -> dict | None:
+        status, content = self._file_request(
+            self._storage_token(), lakehouse, f"{batch}.json", "GET", verification=True,
+        )
+        if status == 404:
+            return None
+        evidence = _object(json.loads(content))
+        scope = {"version": 1, "workspace_id": self.workspace, "lakehouse_id": lakehouse,
+                 "batch_id": batch, "notebook": Path(NOTEBOOKS[notebook]).stem}
+        if set(evidence) != {*scope, "tables", "checks"} or any(evidence.get(k) != v for k, v in scope.items()):
+            raise LiveError("notebook evidence scope does not match the recorded run")
+        counts = _object(json.loads(self._path("tools/expected_counts.json").read_text()))
+        checks = {}
+        if notebook == "bronze":
+            tables = {"bronze." + re.sub(r"(?<!^)(?=[A-Z])", "_", k).lower(): v for k, v in counts["bronze"].items()}
+        elif notebook == "gold":
+            tables = {"gold." + k: v for k, v in counts["gold"].items()}
+            checks = {f"{edge['from_table']}.{edge['from_column']}:{edge['to_table']}": 0
+                      for edge in self._contract()["relationships"]}
+            checks["actual_units"] = TOTAL
+        else:
+            dims = notebook == "silver-dims"
+            tables = {"silver." + k: v for k, v in counts["silver"].items() if (k in DIMENSIONS) == dims}
+            checks = ({f"{k}_distinct_keys": counts["silver"][k] for k in DIMENSIONS}
+                      if dims else {"quarantined_rows": counts["silver"]["dq_rejects"]})
+        actual_tables, actual_checks = _object(evidence["tables"]), _object(evidence["checks"])
+        if (actual_tables != tables or actual_checks != checks
+                or any(type(v) is not int for v in (*actual_tables.values(), *actual_checks.values()))):
+            raise LiveError("notebook counts or verification checks do not match the synthetic contract")
+        summary = {"tables": len(tables), "output_rows": sum(actual_tables.values())}
+        if notebook == "gold":
+            summary |= {"relationship_checks": len(actual_checks) - 1, "actual_units": actual_checks["actual_units"]}
+        else:
+            summary |= actual_checks
+        return summary
+
+    def _stage_verified(self, receipt: dict) -> bool:
+        return receipt.get("status") == "Completed" and (
+            self.assignment is None or isinstance(receipt.get("data_checks"), dict)
+        )
+
+    def _notebooks(self, notebook: str | None, approval: str | None, *, verify_only: bool = False) -> dict:
         staged = self._receipt("staged")
         lakehouse = self._owned("lakehouse")
         if staged.get("item_id") != lakehouse or len(_object(staged.get("hashes"))) != 13:
@@ -324,25 +376,38 @@ class Rehearsal(LiveAdapter):
             raise LiveError("select exactly one core notebook")
         receipts = self._receipt("notebooks")
         statuses = _object(receipts.get("stages", {}))
-        for previous in NOTEBOOKS:
-            if previous == notebook:
-                break
-            if statuses.get(previous, {}).get("status") != "Completed":
-                raise LiveError("verify the prior notebook stages before continuing")
+        if not verify_only:
+            for previous in NOTEBOOKS:
+                if previous == notebook:
+                    break
+                if not self._stage_verified(statuses.get(previous, {})):
+                    raise LiveError("verify the prior notebook stages before continuing")
         expected = adapter._prepare(notebook, self.run)
         state = adapter._load_state(expected)
         if state is None:
+            if verify_only:
+                raise LiveError("no owned submission to verify for this notebook")
             adapter.execute("publish-notebook", notebook=notebook, participant=self.run, approval=approval)
             state = adapter._load_state(expected)
         if not state:
             raise LiveError("notebook publication receipt missing")
-        if state.get("phase") != "created" or state.get("job_id"):
+        if verify_only or state.get("phase") != "created" or state.get("job_id"):
             result = adapter.execute("get-results", notebook=notebook, participant=self.run)
         else:
             result = adapter.execute("run-notebook", notebook=notebook, participant=self.run, approval=approval)
         if result.get("status") != "Completed":
+            if verify_only:
+                return {"notebook": notebook, "status": result["status"], "data_verification": "NOT_CHECKED"}
             raise LiveError("notebook not confirmed complete; inspect its exact recorded job before retrying")
         self._save("notebooks", {"scope": self.identity, "stages": statuses | {notebook: result}})
+        if self.assignment is not None or verify_only:
+            evidence = self._notebook_evidence(notebook, lakehouse, adapter._batch_id(expected))
+            if evidence is not None:
+                result = result | {"data_checks": evidence}
+                self._save("notebooks", {"scope": self.identity, "stages": statuses | {notebook: result}})
+            return {"notebook": notebook, "status": result["status"],
+                    "data_verification": "Verified" if evidence is not None else "EVIDENCE_MISSING",
+                    "data_checks": evidence}
         return result
 
     def _definition(self, kind: str, item: str, mode: str) -> dict:
@@ -502,66 +567,144 @@ class Rehearsal(LiveAdapter):
             raise LiveError("the plant DAX total did not match the synthetic baseline")
         return {"production_months": len(rows), "actual_units": TOTAL, "sg01_actual_units": PLANT}
 
-    def _report(self, item: str, digest: str | None, *, apply: bool) -> dict:
-        if self._receipt("restored-dax").get("item_id") != item:
+    def _check_report_binding(self, report: str, model: str) -> None:
+        binding = self._ok(self._api("", report_id=report))
+        if binding.get("id") != report or binding.get("datasetId") != model:
+            raise LiveError("saved Power BI report binding does not match the owned report and model")
+
+    def _report(self, item: str, digest: str | None, *, apply: bool, verify_only: bool = False) -> dict:
+        restored = "restore-verified" if self.assignment is not None else "restored-dax"
+        if self._receipt(restored).get("item_id") != item:
             raise LiveError("verify the model restored before preparing a report")
         _, database = self._model(item)
         self._healthy(database)
         self._monthly("report-dax", item)
-        payload = build_report(item, load_scaffold(self._file("native-report")))
+        scaffold = (self.assignment.scaffold(self.root) if self.assignment is not None
+                    else load_scaffold(self._file("native-report")))
+        payload = build_report(item, scaffold)
         plan = {"model_id": item, "model_sha256": _digest(database), "report_sha256": _digest(payload)}
+        if verify_only:
+            digest = _digest(self._receipt("report-plan"))
         reviewed = self._plan("report-plan", plan, digest, apply=apply)
         if not apply:
             return {"sha256": reviewed, "report_name": self._name("report"), "visuals": 5}
-        report_id = self._create("report", payload)
+        if verify_only:
+            receipt = self._receipt("report")
+            named = payload | {"displayName": self._name("report"), "description": self._description_for("report")}
+            if receipt.get("payload_sha256") != _digest(named):
+                raise LiveError("the saved report receipt does not match the reviewed payload")
+            report_id = self._recover_create("report", receipt)["item_id"]
+        else:
+            report_id = self._create("report", payload)
         definition = self._definition("report", report_id, "PBIR")
-        actual_parts = {
-            part["path"]: part for part in definition["parts"] if part["path"] != ".platform"
-        }
-        expected_parts = {part["path"]: part for part in payload["definition"]["parts"]}
-        if actual_parts != expected_parts:
-            raise LiveError("report definition readback differs; saved visuals and binding are not verified")
+        try:
+            verify_report_definition(item, payload["definition"], definition)
+        except ValueError as error:
+            raise LiveError(f"report definition readback differs: {error}") from None
+        self._check_report_binding(report_id, item)
+        self._save("report-verified", {"scope": self.identity, "item_id": report_id})
         return {"report_url": f"https://app.powerbi.com/groups/{self.workspace}/reports/{report_id}",
                 "definition": "Verified", "rendering": "Requires browser verification"}
+
+    def _assignment_pin(self, *, write: bool = False) -> None:
+        if self.assignment is None:
+            return
+        path = self._path(".state/workshop-assignment.json")
+        expected = {"assignment_sha256": _digest(asdict(self.assignment))}
+        with self._file_lock(path):
+            if path.exists():
+                if path.stat().st_size > 256 or json.loads(path.read_text(encoding="utf-8")) != expected:
+                    raise LiveError("the assignment changed after preflight; do not adopt or restart a run")
+            elif write:
+                self._write(path, expected)
+            else:
+                raise LiveError("run the read-only workspace preflight before continuing this assignment")
 
     def run_action(self, action: str, *, approval: str | None = None,
                    digest: str | None = None, notebook: str | None = None) -> dict:
         if action not in (*WRITES, *READS) or self.config.security.approved_data != "synthetic-only":
             raise LiveError("unsupported synthetic rehearsal action or data approval")
         self._guard("publish-notebook" if action in WRITES else "preflight", approval, require_lakehouse=False)
+        if action != "workspace":
+            self._assignment_pin()
         self.deadline, self.requests = time.monotonic() + self.timeout, 0
         workspace = self._workspace_preflight()
         if workspace.get("capacityId") != self.capacity:
             raise LiveError("workspace capacity does not match the approved assignment")
         if action == "workspace":
+            self._assignment_pin(write=True)
             return {"workspace": self.config.fabric.workspace_name, "capacity_assignment": "Verified",
                     "run": self.run, "mutations": 0}
         with self._file_lock(self._file("run")):
             return self._run_locked(action, approval, digest, notebook)
 
+    def _status(self) -> dict:
+        names = ("model-update", "model-refresh", "fault-update", "fault-refresh", "restore-update", "restore-refresh")
+        items = {kind: state for kind in ITEMS if (state := self._receipt(kind))}
+        stages = self._receipt("notebooks").get("stages", {})
+        operations = {label: state for label in names if (state := self._receipt(label))}
+        if self.assignment is None:
+            return {kind: self._recover_create(kind, state) for kind, state in items.items()} | {
+                "notebooks": stages, "operations": operations,
+            }
+        open_intents = {k: v["phase"] for k, v in (items | operations).items()
+                        if v.get("phase") not in ("created", "completed")}
+        notebooks = {}
+        if items.get("lakehouse", {}).get("phase") == "created":
+            lakehouse = _uuid(items["lakehouse"].get("item_id"))
+            config = replace(self.config, fabric=replace(self.config.fabric, lakehouse_id=lakehouse))
+            adapter = LiveAdapter(config, root=self.root, timeout=self.timeout)
+            for name in NOTEBOOKS:
+                status = stages.get(name, {})
+                local = adapter._load_state(adapter._prepare(name, self.run)) or {}
+                if local.get("phase") in ("accepted", "submitting", "run-submitting"):
+                    open_intents[f"notebook-{name}"] = local["phase"]
+                elif local.get("job_status") in ("NotStarted", "InProgress", "Failed", "Cancelled", "Deduped"):
+                    open_intents[f"notebook-{name}"] = local["job_status"]
+                notebooks[name] = (
+                    "data verified" if self._stage_verified(status) else
+                    "completed; verify data" if local.get("job_status") == "Completed" else
+                    local.get("job_status", local.get("phase", "not started"))
+                )
+        if open_intents:
+            step = "Reconcile the recorded operation before any write."
+        elif self._receipt("fault-update") and not self._receipt("restore-verified"):
+            step = "Check model restoration using the original reviewed fault plan; do not inject the fault again."
+        elif self._receipt("report-verified"):
+            step = "Verify the report in Power BI Viewing, then close out."
+        elif items.get("report"):
+            step = "Run the read-only saved report verification; do not republish."
+        elif items.get("model"):
+            step = ("Check the healthy model and continue with the first unfinished reporting step."
+                    if self._receipt("model-refresh") else "Review the model configuration plan.")
+        elif not self._receipt("staged"):
+            step = "Resume with staging the inputs." if items.get("lakehouse") else "Review Lakehouse creation."
+        else:
+            remaining = next((name for name in NOTEBOOKS if notebooks.get(name) != "data verified"), None)
+            step = (f"Check the {remaining} notebook checkpoint before continuing." if remaining
+                    else "Review creation of the Direct Lake model.")
+        return {"items": {k: v.get("phase") for k, v in items.items()}, "notebooks": notebooks,
+                "operations": {k: v.get("phase") for k, v in operations.items()},
+                "open_intents": open_intents, "next": step}
+
     def _run_locked(self, action: str, approval: str | None, digest: str | None, notebook: str | None) -> dict:
         if action == "status":
-            created = {kind: self._recover_create(kind, state) for kind in ITEMS if (state := self._receipt(kind))}
-            stages = self._receipt("notebooks").get("stages", {})
-            operations = {label: state for label in (
-                "model-update", "model-refresh", "fault-update", "fault-refresh", "restore-update", "restore-refresh",
-            ) if (state := self._receipt(label))}
-            return created | {"notebooks": stages, "operations": operations}
+            return self._status()
         if action == "lakehouse":
             return {"lakehouse_id": self._create("lakehouse", {"creationPayload": {"enableSchemas": True}})}
         if action == "stage":
             return self._stage()
-        if action == "notebooks":
-            return self._notebooks(notebook, approval)
+        if action in ("notebooks", "verify-notebook"):
+            return self._notebooks(notebook, approval, verify_only=action == "verify-notebook")
         if action == "model":
             stages = self._receipt("notebooks").get("stages", {})
-            if not all(stages.get(stage, {}).get("status") == "Completed" for stage in NOTEBOOKS):
+            if not all(self._stage_verified(stages.get(stage, {})) for stage in NOTEBOOKS):
                 raise LiveError("verify all four notebook jobs before creating the model")
             tables = [f"{self._source()}/Tables/gold/{table}" for table in self._contract()["tables"]]
             return {"model_id": self._create("model", {"creationPayload": {"oneLakeTables": tables}})}
         item = self._owned("model")
-        if action in ("plan-report", "publish"):
-            return self._report(item, digest, apply=action == "publish")
+        if action in ("plan-report", "publish", "verify-report"):
+            return self._report(item, digest, apply=action != "plan-report", verify_only=action == "verify-report")
         definition, database = self._model(item)
         if action == "verify":
             self._healthy(database)
@@ -651,27 +794,44 @@ class Rehearsal(LiveAdapter):
         _, actual = self._model(item)
         if _normalize(actual) != _normalize(healthy):
             raise LiveError("healthy definition restoration has not been proven")
-        return self._monthly("restored-dax", item)
+        checked = self._monthly("restored-dax", item)
+        self._save("restore-verified", {"scope": self.identity, "item_id": item, "result": checked})
+        return checked
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default=Path("demo.local.yaml"), type=Path)
-    parser.add_argument("--capacity-id", required=True)
-    parser.add_argument("--run", required=True)
+    parser.add_argument("--capacity-id", default="")
+    parser.add_argument("--run", default="")
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("action", choices=(*READS, *WRITES))
     parser.add_argument("--notebook", choices=NOTEBOOKS)
     parser.add_argument("--approve-workspace")
     parser.add_argument("--approve-plan")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
+        assigned_file = ROOT / ASSIGNMENT_FILE
+        assigned = assigned_file.exists() or assigned_file.is_symlink()
+        pin = ROOT / ".state/workshop-assignment.json"
+        if not assigned and (pin.exists() or pin.is_symlink()):
+            raise LiveError("restore the original workshop assignment before continuing this checkout")
+        if assigned and args.config.absolute() != ROOT / CONFIG_FILE:
+            raise LiveError("the workshop assignment requires the checkout's ignored demo.local.yaml")
+        if assigned:
+            private_file(ROOT, CONFIG_FILE, 16384)
         cfg = load_config(args.config)
-        result = Rehearsal(cfg, args.run, args.capacity_id, timeout=args.timeout).run_action(
+        assignment = (load_assignment(ROOT, args.config, cfg, run=args.run, capacity=args.capacity_id)
+                      if assigned else None)
+        if assignment is None and (not args.run or not args.capacity_id):
+            raise LiveError("provide the organizer's ignored workshop assignment or explicit run and capacity")
+        run = assignment.run if assignment else args.run
+        capacity = assignment.capacity_id if assignment else args.capacity_id
+        result = Rehearsal(cfg, run, capacity, timeout=args.timeout, assignment=assignment).run_action(
             args.action, approval=args.approve_workspace, digest=args.approve_plan, notebook=args.notebook,
         )
         print(json.dumps(result, sort_keys=True))
-        return 0
+        return 1 if result.get("data_verification") in ("EVIDENCE_MISSING", "NOT_CHECKED") else 0
     except (LiveError, OSError, ValueError, KeyError, TypeError) as exc:
         detail = str(exc) if isinstance(exc, LiveError) else "invalid workshop input, state or response"
         print(f"workshop rehearsal: {detail}", file=sys.stderr)

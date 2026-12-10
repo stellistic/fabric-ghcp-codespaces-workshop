@@ -1,139 +1,229 @@
-[Workshop home](../README.md) | [Browser setup](codespaces.md)
+[Workshop home](../README.md) | [Lab 0: prerequisites](../labs/00-prerequisites/README.md)
 
-# Participant prompts: Copilot Chat in Codespaces
+# What to ask Copilot Chat
 
-Open **GitHub Copilot Chat** in your browser Codespace and select **Agent** for
-the open workspace, not the Cloud execution target. Paste one block at a time.
-Expand the tool calls to see what Chat actually ran. Review the command and its
-scope before allowing it; never use **Always Allow** for the workshop. Do not
-paste device codes, tokens, customer records, or full local configuration into
-Chat. Human login, approvals and browser viewing are labeled separately.
+Paste **one box at a time** into **Copilot → Agent** in the browser Codespace.
+Use the instructions in the lab to check the answer before continuing. These
+are sample requests you can copy as written or put in your own words. You
+don't need to add IDs, commands, or approval hashes to the prose.
+
+For live work, your organizer supplies the private assignment files once.
+Expand each tool request. Check the target, what the command does, and (where
+applicable) that its approval value matches the plan you reviewed. Approve only
+that action with **Allow Once** if prompted. Your tool permission is not
+permission to change Fabric. Do not paste configuration, credentials or logs
+into Chat or attach them to a public documentation query. If the assigned
+target or earlier evidence cannot be verified, stop rather than guessing.
 
 ## 0. Prove readiness
 
 ```text
-Use the fabric-workshop skill and read AGENTS.md. Use your command tool to run
-git rev-parse --short HEAD from this checkout. Use Microsoft Learn MCP to look up
-the public Fabric report item definition format; send no local context or IDs.
-Tell me the revision, what the source says about PBIR, and which tools ran. Do not
-write files, sign in or access a Fabric tenant.
+I'm in the workshop Codespace. Can you check that you can run a Git command
+here and show me the actual revision? Load the workshop skill and, if
+Microsoft Learn is available, look up the public Fabric report definition
+format. Don't include anything about my workspace or account in that query.
+This is just a setup check; don't sign in or contact my Fabric workspace.
 ```
-
-Look for the skill in **Chat: Open Customizations** or the `/` picker and check
-that Chat actually used it. Open the tool details and look for the
-`microsoft-learn` call and the expected checkout. If policy disables MCP, use
-the documentation link in [browser setup](codespaces.md#microsoft-learn-mcp)
-and record MCP as unverified. Missing Agent terminal access blocks live work.
 
 ## 1. Investigate the extracts
 
-See [Lab 1](../labs/01-discovery/README.md).
-
 ```text
-Use the fabric-workshop skill. Read the synthetic CSV headers and the vendor
-claims, then run make discover and examine the ignored results. Show two
-observed header mismatches, one grain or join problem that could alter a KPI,
-and one SME question. Compare with the canonical dictionary only after logging
-observations. Do not clean the source, change the oracle, or contact Fabric.
+I need to know whether these fictional files can support a monthly production
+report. Start with the CSV headers, keys and vendor dictionary. What are two
+things the files disagree with? Show me one join that could change a number
+in the report, and one question I should ask the business owner. Run the
+workshop's discovery check and show me the evidence. Please don't change the
+source files or contact Fabric.
 ```
 
-**Checkpoint:** 13 tables. Verify the missing `OperatorTeam` and unsupported
-`RunDurationMinutes` claims, and explain why the raw customer join can inflate
-counts. Inspect an actual row/key count before accepting a recommendation.
+## 2. Curate the data and model it
 
-## 2. Propose the curation and model
-
-See [Lab 2](../labs/02-curation-model/README.md). For the offline lane, stop after
-the plan, then ask Chat to `make curate` and `make source.months` with no cloud
-access. Continue to the offline fault in Lab 3. For the live lane the organizer
-must provide an approved, isolated Lakehouse and scope; complete the separate
-[Fabric sign-in](codespaces.md) privately first. For a fresh rehearsal, use
-the [isolated live runner](rehearsal.md), which creates its own Lakehouse.
-Local setup is not Fabric authorization.
+### Offline curation plan
 
 ```text
-Use the fabric-workshop skill. Based on Lab 1, propose Bronze, Silver and Gold
-steps, the data-quality checks, the model grain, and how to prove the metrics.
-If I have explicitly authorized live reads and configured my isolated sandbox,
-run only the documented preflight (STEP=workspace for the fresh rehearsal)
-from this Chat and show the verified scope
-without copying config or credentials. Otherwise plan offline only. List exact
-actions, prerequisites, ownership checks and stop conditions. Stop for approval.
+Using what we found, how would you turn these files into data I could trust
+for monthly reporting? Tell me what you would keep, clean, quarantine or
+join, and how we'd know it worked. Show me which local outputs would change.
+Please wait for my review and don't contact Fabric.
 ```
+
+### Run offline curation
 
 ```text
-Apply only the curation scope I just approved, using the documented commands.
-Before each Fabric write show its target and ask for approval. For a fresh
-rehearsal run, use the documented fabric.rehearsal stages to create the
-Lakehouse, stage and verify the 13 files, execute Bronze, Silver, Silver
-dimensions and Gold in order, then create and configure the Direct Lake
-model. Pause to show the model plan hash before applying it. Report the
-notebook checks and the independent month comparison, not just HTTP success.
-Stop if a prerequisite or approval is missing or a submission is uncertain.
+I'd like to try the local curation plan we just reviewed. Use the workshop's
+offline checks, and tell me what got quarantined, which key checks passed
+and whether the monthly source totals match. Leave the source files untouched.
 ```
 
-**Checkpoint:** four successful notebook runs in the live lane, 26 quarantines
-and 18 passing key checks. Reconcile the 12-table, 18-relationship, 14-measure
-model separately. Use the [isolated runner](rehearsal.md) for a fresh run or
-the [notebook adapter](live-fabric.md) for the pre-staged variant.
-
-## 3. Reproduce and repair the monthly defect
-
-See [Lab 3](../labs/03-reporting/README.md). In the offline lane, use
-`make report.fault` and `make report.check`; use `make report.plan`, review the
-hash, then separately approve `make report.repair`. In the live lane, use
-only the run-owned synthetic model and a reviewed plan and restoration path.
+### 2A. Live preflight
 
 ```text
-Use the power-bi-reconciliation skill. Compare independent source SQL with the
-monthly evidence for this synthetic run. Identify the change to the
-production-to-Date relationship that would reproduce the repeated total.
-Show the original definition or fixture, exact one-edge diff, how to restore,
-and how to verify the result. Stop before changing anything live. Do not
-substitute simulated DAX for real DAX or edit any earlier model.
+I've signed in privately and set up my workshop assignment. Can you check
+from this Chat that the intended Fabric workspace and capacity assignment
+are reachable? Use the workshop's read-only check, show what passed, and
+stop without creating or changing anything.
 ```
+
+### Create the Lakehouse
 
 ```text
-Apply only the reviewed, approved fault and restore exercise on the stated
-synthetic target. Use STEP=fault with the reviewed hash for the live exercise.
-Preserve the failing DAX rows, including a blank if present. Confirm the
-restored result against independent SQL. If validation or restoration is
-uncertain, stop and show the blocker. Do not publish unless recovery is verified.
+I need a place to land the synthetic files. Show me where you'd create one
+Lakehouse for my assigned workshop run. Wait for my approval. If there is a
+name collision or the target can't be verified, stop. Don't upload files yet.
 ```
 
-**Checkpoint:** on the healthy version, each of 30 production months matches
-and the total is **1,032,704**. An unchanged grand total is not evidence of
-working month filters.
-
-## 4. Publish and inspect the report
-
-This is live only. The organizer must supply an approved reusable five-visual
-PBIR definition and a verified healthy model. Follow [the saved report
-procedure](../labs/03-reporting/README.md#saved-synthetic-report). If the
-definition, guarded publish route, or approval is missing, report the blocker.
+### Stage the files
 
 ```text
-Use the power-bi-reconciliation skill. Propose publication of one report on this
-run's healthy model. Validate the native PBIR scaffold, resource registrations,
-visual field roles and the exact same-workspace binding. Wait for approval.
-After approval use STEP=publish and the reviewed hash. Publish once, reconcile its receipt,
-and return the saved report for viewing. Saving and readback are not rendering.
+Show me the upload plan for the workshop CSVs in my new Lakehouse. Once I've
+approved the upload, copy only the synthetic inputs and check that all 13
+arrived unchanged. Stop before running a notebook.
 ```
 
-**Human viewing checkpoint:** in the Power BI browser, verify the three cards,
-the monthly trend and the plant visual. Select `SG-01`, check 250,509 Actual
-Units against DAX, then clear and check **1,032,704**. A visual stuck on Loading,
-an empty export or a 200 response is not a pass.
-
-## 5. Close out
+### Bronze notebook
 
 ```text
-Summarize each stage, the tool calls and acceptance evidence, separating local
-simulation, real Fabric and operator visual checks. Verify all jobs for this
-run are terminal and the model is healthy. Identify any operator cleanup.
-Do not delete Fabric items, modify shared capacity or reveal auth material.
+I'd like to see what landed as raw data. Show me the plan to run only Bronze
+in my workshop Lakehouse and wait for approval. After it runs, verify the
+actual table and row counts. Don't run Silver, and don't resubmit Bronze just
+to recover its output.
 ```
 
-The operator clears the approved temporary auth profile and stops the **exact**
-Codespace using GitHub's Codespaces controls. The facilitator keeps private
-receipts out of Git and uses the [screenshot checklist](facilitator/chat-evidence.md).
+### Silver notebook
+
+```text
+Bronze has been checked. Show me what the Silver notebook will clean up and
+what it will quarantine in my run. Wait for approval before running just that
+notebook. Check the real output and tell me whether the rejects match what
+we expected. Stop before building the dimensions.
+```
+
+### Silver dimensions notebook
+
+```text
+Can you prepare the missing Silver dimensions for my run? Show me the plan
+and wait for approval before running the Silver dimensions notebook. Check
+that product, customer and plant each have unique keys. Stop before Gold.
+```
+
+### Gold notebook
+
+```text
+The Silver checks passed. Show me the plan to build the Gold tables for my
+run and wait for approval before running that notebook. Check the table
+counts, relationship keys and the actual production total. Stop before
+creating the model.
+```
+
+### Create and plan the live model
+
+```text
+I want one Direct Lake model for monthly reporting over the Gold tables we
+verified. Show me the target and wait for approval before creating just
+that model. Then show me the relationships and measures you'd add and the
+exact plan I need to review. Don't apply that plan yet.
+```
+
+### Apply and verify the live model
+
+```text
+Apply only the model plan I just reviewed. Show me the target and the
+reviewed plan in the proposed command, and wait for approval before writing.
+After refreshing the model, compare the live DAX with the independent
+source totals month by month. Stop if anything doesn't match.
+```
+
+## 3. Diagnose and repair the monthly report
+
+### Reproduce the offline problem
+
+```text
+Let's see what a broken Date relationship looks like. Use only a local
+synthetic copy and show me which files you'd change before creating it.
+After I approve, reproduce the repeated monthly totals and explain why a
+correct grand total doesn't rule out a problem. Don't contact Fabric.
+```
+
+### Review the offline repair
+
+```text
+What is the smallest change that would fix the repeated months in the local
+copy? Compare the model and source evidence first. Show me the exact change,
+how we could undo it, and how we'll check it. Don't apply it yet.
+```
+
+### Verify the offline repair
+
+```text
+Apply the local repair I just reviewed, after I confirm the proposed tool
+action. Check the monthly numbers again against the independent source
+totals. Leave the original data alone and label the result as an offline
+simulation, not live DAX.
+```
+
+### Plan the live Date fault
+
+```text
+Can you show me how one inactive Date relationship could make every month
+look the same? Use only my synthetic run's healthy model. Verify the current
+monthly results and show me the one relationship you'd change, how you'd
+restore it, and the exact plan for review. Don't change anything yet.
+```
+
+### Run the reviewed live fault and restore
+
+```text
+Use only the one-relationship fault plan I just reviewed, including its
+restore. Show me the exact proposed command and wait for my approval.
+Then capture what broke, restore the original model and prove the months
+match the source again. If recovery is uncertain, stop. Don't publish.
+```
+
+## 4. Publish and inspect the live report
+
+### Prepare the report plan
+
+```text
+I'd like one report over my restored model. Use the native five-visual
+template my organizer provided. Show me that it's the reviewed template,
+which model the report will use, and what the visuals will show. Give me the
+exact publication plan to review, but don't publish yet.
+```
+
+### Publish the reviewed report
+
+```text
+Publish the one report from the plan I just reviewed. Let me confirm the
+proposed command first. Verify the saved report points to my restored model,
+then give me the link so I can check it in the browser. If a check fails after
+the report was saved, reconcile that report; don't create another copy.
+```
+
+## Resume after an interruption
+
+```text
+My Codespace stopped during the workshop. Can you check the same assignment
+and saved receipts, tell me the last verified step, and show me the next safe
+check? Don't create items, replay a notebook, or change the model while
+recovering the status.
+```
+
+## Close out
+
+```text
+Help me check that I'm done. Tell me which steps ran offline, which ran in
+Fabric, and what I still need to verify myself. For any live work, check that
+my jobs ended and the model is healthy. Tell me what I should close or stop.
+Don't delete anything or change shared capacity.
+```
+
+## Fabric terms
+
+| Term | In this workshop |
+| --- | --- |
+| Workspace | The Fabric container that holds this exercise's items. |
+| Lakehouse | The place where we stage the files and store the resulting tables. |
+| Bronze / Silver / Gold | Raw landed data / cleaned data / tables shaped for reporting. |
+| Direct Lake semantic model | The relationships and measures Power BI uses over OneLake tables. |
+| DAX | The language used to define and query measures such as Actual Units. |
+| PBIR | The report definition, including its layout, visuals and model connection. |

@@ -201,11 +201,16 @@ class LiveAdapter:
             raise LiveError("Fabric CLI returned invalid JSON (raw output suppressed)") from None
 
     def _api(self, route: str, *, method: str = "get", body: dict | None = None,
-             token: str | None = None, model_id: str | None = None) -> Response:
+             token: str | None = None, model_id: str | None = None, report_id: str | None = None) -> Response:
         # Routes originate exclusively from validated UUIDs and fixed strings in this module.
         if method not in ("get", "post"):
             raise LiveError("unsupported internal route")
-        if model_id is not None:
+        if report_id is not None:
+            if method != "get" or route or body is not None or token is not None or model_id is not None:
+                raise LiveError("unsupported Power BI report route")
+            args = ["api", f"groups/{self.workspace}/reports/{_uuid(report_id)}",
+                    "-A", "powerbi", "-X", "get", "--show_headers"]
+        elif model_id is not None:
             # `fab api -A powerbi` supplies the service origin and API prefix.
             target = f"groups/{self.workspace}/datasets/{_uuid(model_id)}"
             if (method, route) not in (
@@ -635,7 +640,7 @@ class LiveAdapter:
             lakehouse_parameter: {"type": "string", "value": self.config.fabric.lakehouse_id},
             "sandbox": {"type": "bool", "value": True},
             "approval": {"type": "string", "value": self.workspace},
-            "batch_id": {"type": "string", "value": f"ghcp_{expected['participant']}_{expected['sha256'][:12]}"},
+            "batch_id": {"type": "string", "value": self._batch_id(expected)},
         }
         state["phase"] = "run-submitting"
         self._write(self._state_path(expected), state)
@@ -661,6 +666,10 @@ class LiveAdapter:
             if result["status"] not in ("NotStarted", "InProgress"):
                 raise LiveError("notebook job did not complete successfully; inspect saved results and Fabric run UI")
         raise LiveError("job polling timeout; remote job may still be running; use get-results")
+
+    @staticmethod
+    def _batch_id(expected: dict) -> str:
+        return f"ghcp_{expected['participant']}_{expected['sha256'][:12]}"
 
     def execute(self, action: str, *, notebook: str | None = None, participant: str | None = None,
                 approval: str | None = None) -> dict:

@@ -24,11 +24,13 @@ def test_isolated_environment_ignores_inherited_profile(monkeypatch, tmp_path):
     monkeypatch.setenv("AZURE_CONFIG_DIR", "/unapproved")
     monkeypatch.setenv("XDG_CONFIG_HOME", "/unapproved")
     monkeypatch.setenv("AZURE_CLOUD_NAME", "AzureOther")
+    monkeypatch.setenv("FAB_API_ENDPOINT_FABRIC", "unapproved.invalid")
     env = chat_auth.profile_environment(tmp_path)
     assert env["HOME"] == str(tmp_path)
     assert env["AZURE_CONFIG_DIR"] == str(tmp_path / "azure")
     assert env["XDG_CONFIG_HOME"] == str(tmp_path / ".config")
     assert "AZURE_CLOUD_NAME" not in env
+    assert "FAB_API_ENDPOINT_FABRIC" not in env
 
 
 def test_profile_refuses_existing_symlink_and_public_directory(tmp_path):

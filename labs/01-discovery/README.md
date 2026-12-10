@@ -1,40 +1,32 @@
+[Workshop home](../../README.md) | [Previous: Lab 0](../00-prerequisites/README.md)
+
 # Lab 1: discover data and challenge a dictionary
 
-**Outcome:** a reviewable evidence pack for 13 source tables, not a guessed ERD.
-Budget: 40 minutes. Prerequisite: [browser onboarding](../../docs/codespaces.md).
+Can the vendor's description be trusted for monthly production reporting?
+You'll compare the claims with the actual files and decide which joins are safe.
+This lab is offline for everyone; no Fabric sign-in is needed.
 
-**Inputs:** [fictional CSVs](../../data/landing/plant), the deliberately imperfect
-[vendor claims](../../fixtures/vendor-dictionary.json), and a requested business
-outcome: explain manufacturing output by month and site without losing records.
-Read the canonical dictionary only **after** forming the first evidence-based
-observations; it is the facilitator's answer contract, not vendor evidence.
+## Find the evidence in your Codespace
 
-Paste this task brief into **GitHub Copilot Chat (Agent)** in the browser
-Codespace. Run [the readiness prompt](../../docs/participant-prompts.md) first:
+1. Return to your [Lab 0 browser Codespace](../00-prerequisites/README.md).
+   Open **Explorer** and look at the first row of one
+   [fictional CSV](../../data/landing/plant), then open the
+   [vendor dictionary](../../fixtures/vendor-dictionary.json). The dictionary
+   is a claim, not proof.
+2. Open **Copilot → Agent** and paste the [discovery prompt](../../docs/participant-prompts.md#1-investigate-the-extracts).
+   Expand the tool request before choosing **Allow Once**. It should read
+   the local synthetic kit, run `make discover`, and write only ignored local
+   evidence. Skip a request to change source data, sign in, or reach Fabric.
+3. Expand the completed tool call and open `results/discovery.json` in
+   **Explorer** or with **Quick Open**. If Explorer hides ignored files, type
+   that exact path in Quick Open. Compare one reported finding with the CSV
+   header or the affected keys yourself. Only then consult the canonical
+   dictionary.
 
-```text
-Outcome: assess whether these synthetic extracts can support trusted monthly
-production reporting. Read AGENTS.md. Work read-only. Inspect data/landing/plant
-and fixtures/vendor-dictionary.json; do not assume field names prove meaning.
-Propose a bounded investigation, then use make discover. Identify row grain,
-columns absent from the vendor dictionary, declared fields absent from data,
-blank values, exact duplicates, duplicate candidate keys and orphan foreign keys.
-Test the proposed customer join and BatchID fact-to-fact join. Separate direct
-evidence from hypotheses and SME questions. Do not clean files or contact Fabric.
-Return a small candidate star schema plus rejected relationships with reasons.
-Stop before any changes and give acceptance criteria for a proposed curation.
-```
+![Earlier browser rehearsal showing the prompt, two raw-header mismatches, and the discovery command in Copilot Agent](images/discovery-in-chat.png)
 
-Run independently:
-
-```bash
-make discover
-```
-
-**Output:** ignored `results/discovery.json`, plus a short evidence/decision
-record using [the investigation template](../../templates/investigation.md).
-Have a peer inspect CSV headers and recount one finding without accepting the
-assistant's narrative.
+Record one evidence item, one rejected join and one open business question
+in a private copy of the [investigation template](../../templates/investigation.md).
 
 **Acceptance:** 13 tables, 12,279 rows; production has 25 exact duplicate rows
 and six blank `ActualUnits`; the vendor omits `OperatorTeam` and invents
