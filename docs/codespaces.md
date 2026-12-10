@@ -125,7 +125,7 @@ to one workspace.
 ## Fabric login choices
 
 For the tested, organizer-approved **browser Chat lab**, use
-[Lab 0's private sign-in](../labs/00-prerequisites/README.md#3-live-only-check-microsoft-entra-and-fabric-access).
+[Lab 0's private sign-in](../labs/00-prerequisites/README.md#3-check-microsoft-entra-and-fabric-access).
 Use the alternate encrypted CLI setup below only if the facilitator assigned
 the [pre-staged terminal variant](live-fabric.md); it is not the same-Chat
 rehearsal and does not prove its sign-in path.
@@ -165,8 +165,8 @@ callback ports publicly.
 callback may be blocked in a browser-only Codespace or by Conditional Access.
 The exact browser forwarding and secret-service behavior must pass the live POC.
 If the encrypted cache cannot initialize/unlock, browser callback cannot complete,
-or policy requires a managed/compliant device, stop the live exercise and use the
-offline path. Do not switch to disk plaintext caches, transplant tokens,
+or policy requires a managed/compliant device, stop the exercise and report
+the access blocker. Do not switch to disk plaintext caches, transplant tokens,
 capture/copy callback authorization codes, or bypass identity policy.
 Escalate to the organizer/tenant administrator for an approved supported flow.
 

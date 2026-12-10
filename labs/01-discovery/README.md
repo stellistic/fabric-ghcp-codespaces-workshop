@@ -1,10 +1,11 @@
 [Workshop home](../../README.md) | [Previous: Lab 0](../00-prerequisites/README.md)
 
-# Lab 1: discover data and challenge a dictionary
+# Lab 1: investigate and land the data in Fabric
 
 Can the vendor's description be trusted for monthly production reporting?
-You'll compare the claims with the actual files and decide which joins are safe.
-This lab is offline for everyone; no Fabric sign-in is needed.
+You'll compare the claims with the actual files, decide which joins are safe,
+then have Copilot create a Lakehouse and stage the verified inputs in Fabric.
+Finish [Lab 0](../00-prerequisites/README.md) before starting.
 
 ## Find the evidence in your Codespace
 
@@ -56,6 +57,23 @@ shortcut: its TOM connection can require model write permissions even when
 planning. Use an approved read-only metadata/query interface instead; do not
 broaden access solely to make inspection convenient.
 
-**Checkpoint:** use the canonical dictionary for comparison, but retain
-contradictory evidence and unresolved definitions. Continue to
-[trusted curation and modeling](../02-curation-model/README.md).
+## Land the verified files in Fabric
+
+1. Only after the organizer explicitly approves sandbox writes for your
+   assigned run, open `demo.local.yaml` from **Explorer**. Change only
+   `fabric.sandbox` and `security.allow_live_write` to `true`, then save.
+   Close the file and remove any configuration attachment from Chat.
+   Without scoped write access, stop and tell the organizer what is blocked.
+2. Paste [Create the Lakehouse](../../docs/participant-prompts.md#create-the-lakehouse).
+   Review the exact assigned workspace, proposed name and one-create scope.
+   Use the [approval reply](../../docs/participant-prompts.md#confirm-one-reviewed-action)
+   and approve only the matching tool request. Expect one run-owned Lakehouse.
+   If a name already exists, stop rather than adopting it.
+3. Paste [Stage the files](../../docs/participant-prompts.md#stage-the-files).
+   Approve only the upload of the committed synthetic inputs to that
+   Lakehouse. Look for **13 byte-verified input files**. If the result is
+   uncertain, [check the existing run](../../docs/rehearsal.md#resume-after-an-interruption)
+   rather than creating another Lakehouse or submitting the upload again.
+
+Continue to [Lab 2: trusted curation and modeling](../02-curation-model/README.md)
+only after the Fabric staging check passes.

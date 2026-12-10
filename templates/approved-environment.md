@@ -5,7 +5,7 @@ system**, never fill customer details into the tracked template.
 
 | Decision | Approved value / evidence |
 |---|---|
-| Status | Pending / offline only / one-user live POC / group rehearsed |
+| Status | Pending / blocked / read-only preflight verified / live run verified / group rehearsed |
 | Account and tenant | Approved role identifier and tenant UUID; never a token |
 | Data handling | Synthetic only or allowlisted read-only metadata; security approval reference |
 | Copilot | GitHub Copilot Chat and Agent entitlement; normal tool approvals and approved MCP policy |

@@ -11,7 +11,8 @@ For a pre-staged terminal variant, use [the existing adapter](live-fabric.md).
 ## Organizer setup and private sign-in
 
 1. Review the branch and verify Workspace Trust and the Copilot Agent tools from
-   [browser setup](codespaces.md). Run the offline prompt before any live login.
+   [browser setup](codespaces.md). Run the Copilot readiness prompt before
+   the private Microsoft sign-in.
 2. Provide these three files once through an approved private channel. The
    learner uploads them to the Codespace checkout root, never to Git or Chat.
 
@@ -87,8 +88,8 @@ established item IDs**. A restart is not a clean slate.
 1. If Codespaces stopped, use GitHub's normal reconnect controls. Confirm the
    reviewed checkout and the **Copilot → Agent** target before resuming. If the
    original chat is unavailable, use a new chat on the same Codespace **only if**
-   that target is still available. If it isn't, stop live work and use the
-   offline or facilitator-led fallback; do not switch to **Cloud**.
+   that target is still available. If it isn't, stop and report the workshop
+   run as blocked; do not switch to **Cloud**.
 2. Check the sign-in. A stop can clear the temporary RAM profile even though
    `demo.local.yaml` and `.state/` survived. Repeat the approved private sign-in
    only if needed, then run `STEP=workspace` from Chat again. Do not assume
@@ -105,8 +106,8 @@ established item IDs**. A restart is not a clean slate.
    and its run-bound verification summary; it doesn't submit a new job.
    If the summary is missing or disagrees, open **Monitor** in Fabric, find
    that notebook and exact recorded run, and inspect its completed output.
-   The runner does not adopt manual evidence as an automated pass: preserve
-   it for the organizer and continue offline if the unattended read is blocked.
+   The runner does not adopt manual evidence as an automated pass. Preserve
+   it for the organizer and stop at this checkpoint if the read is blocked.
    If the model is faulted, restore and verify it before any report action.
 
 If publication was accepted but the runner could not finish readback, use
@@ -168,6 +169,8 @@ same Codespace, using the original tenant configuration:
 uv run --frozen python -m workshop.chat_auth clear
 ```
 
-Then stop the exact Codespace in GitHub. Stopping does not cancel Fabric
-jobs. Leave prior runs and shared capacity alone. Record unsupported
+Open [GitHub Codespaces](https://github.com/codespaces), find your workshop
+Codespace by name, and choose **… → Stop codespace**. Confirm that GitHub shows
+the instance as stopped. Do not select **Delete**. Stopping does not cancel
+Fabric jobs. Leave prior runs and shared capacity alone. Record unsupported
 policy or auth requirements separately from technical problems.

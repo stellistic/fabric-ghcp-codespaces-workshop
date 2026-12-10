@@ -4,10 +4,9 @@
 
 Do this before the workshop, on the same browser and network you plan to use.
 You need the workshop GitHub repository, a GitHub account entitled to Copilot
-Agent, and Codespaces access. The **offline lane** uses only fictional data and
-does not require a Microsoft sign-in. The **live lane** additionally needs the
-facilitator's approved Microsoft Entra account and synthetic Fabric workspace.
-Nothing needs to be installed on your laptop.
+Agent, Codespaces access, and an approved Microsoft Entra account for your
+assigned Fabric sandbox. You'll use fictional data to make real changes in
+Fabric and verify a Power BI report. Nothing needs to be installed on your laptop.
 
 ## 1. Open the reviewed browser Codespace
 
@@ -40,9 +39,10 @@ Nothing needs to be installed on your laptop.
 
    If given a reviewed commit, add `--expected-revision` followed by the
    facilitator's Git SHA (at least 7 characters). Wait for
-   `OFFLINE_CHECKS_PASSED` before opening the next lab. This checks the
-   environment and imports; it does not log in, install dependencies or call
-   a network service. If setup is blocked, use the
+   `OFFLINE_CHECKS_PASSED` before continuing to the Copilot and Fabric checks
+   below. This is a local tools check, not a workshop mode or a Fabric pass.
+   It does not log in, install dependencies or call a network service.
+   If setup is blocked, use the
    [Codespaces troubleshooting guide](../../docs/codespaces.md).
 
    ![Codespace terminal showing OFFLINE_CHECKS_PASSED, Fabric not checked, and the saved report path](images/04-run-offline-check.png)
@@ -66,10 +66,7 @@ Nothing needs to be installed on your laptop.
 
 ![Lab 0 Copilot readiness result with the Git revision, workshop skill, and public documentation search highlighted](images/06-verify-copilot-readiness.png)
 
-**Offline lane:** after the workspace command succeeds, go to
-[Lab 1](../01-discovery/README.md). Skip steps 3 and 4 below.
-
-## 3. Live only: check Microsoft Entra and Fabric access
+## 3. Check Microsoft Entra and Fabric access
 
 These are separate from GitHub sign-in. Do this only with the facilitator's
 approval. Obtain the organizer's private setup pack:
@@ -114,14 +111,14 @@ and a **Power BI test report link**. Use only your assigned synthetic target.
    ![Lab 0 terminal showing LIVE_READ_CHECKS_PASSED, Entra sign-in, read-only Fabric workspace and saved JSON checks](images/07-run-live-terminal-check.png)
 
 5. Hide the terminal after sign-in, then paste the
-   [read-only live preflight prompt](../../docs/participant-prompts.md#2a-live-preflight)
+   [read-only Fabric access prompt](../../docs/participant-prompts.md#check-fabric-access)
    into the same Codespace's Copilot Agent. Check its zero-mutation result before
    continuing. Ask the facilitator to confirm licenses, capacity state, and
    narrowly scoped write permissions. Do not enable writes in Lab 0.
 
 ![Lab 0 Copilot Agent preflight showing exit zero, verified capacity assignment and zero Fabric mutations; target details redacted](images/08-verify-copilot-fabric-preflight.png)
 
-## 4. Live reporting only: open Power BI Viewing mode
+## 4. Open Power BI Viewing mode
 
 Open the facilitator's test report in a separate browser tab. Complete any
 Microsoft sign-in privately and check that the report renders in **Viewing**
@@ -146,10 +143,10 @@ facilitator's approved channel, not a public issue or commit.
 
 | Result | Next step |
 | --- | --- |
-| `SETUP_BLOCKED` | Verify the reviewed checkout and wait for Codespace setup. If Copilot itself is unavailable, ask for the facilitator-led fallback. |
-| `OFFLINE_CHECKS_PASSED` | With the Copilot command verified, start Lab 1 offline. Fabric was not checked. |
-| `LIVE_CHECKS_BLOCKED` | Use the first blocked check to route the problem. Offline labs can still run if the local and Chat checks passed. |
-| `LIVE_READ_CHECKS_PASSED` | Finish the manual checks. Continue live only after the facilitator approves the stage. |
+| `SETUP_BLOCKED` | Verify the reviewed checkout and wait for Codespace setup. If Copilot Agent is unavailable, stop and tell the organizer what is blocked. |
+| `OFFLINE_CHECKS_PASSED` | Local tools passed. Finish Copilot, Entra, Fabric and Power BI checks above; don't start Lab 1 yet. |
+| `LIVE_CHECKS_BLOCKED` | Share the first blocked check with the organizer. Don't work around sign-in or scope restrictions. |
+| `LIVE_READ_CHECKS_PASSED` | Verify Fabric access from Chat and Power BI Viewing, and confirm with the organizer that your assigned run can make the scoped writes. Then start [Lab 1](../01-discovery/README.md). |
 
 **If your Codespace stopped:** a restart can clear the temporary sign-in.
 Use the [resume checklist](../../docs/rehearsal.md#resume-after-an-interruption);
