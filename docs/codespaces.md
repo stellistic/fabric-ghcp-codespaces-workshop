@@ -124,8 +124,10 @@ to one workspace.
 
 ## Fabric login choices
 
-For the tested, organizer-approved **browser Chat lab**, use
-[Lab 0's private sign-in](../labs/00-prerequisites/README.md#3-check-microsoft-entra-and-fabric-access).
+For the **browser Chat lab**, use
+[Lab 0's private sign-in](../labs/00-prerequisites/README.md#3-verify-azure-cli-and-fabric-cli-sign-in).
+Use your approved organizational Entra account. You don't need a workspace
+assignment until Lab 1.
 Use the alternate encrypted CLI setup below only if the facilitator assigned
 the [pre-staged terminal variant](live-fabric.md); it is not the same-Chat
 rehearsal and does not prove its sign-in path.

@@ -14,12 +14,14 @@ tools run in the Codespace; Spark and semantic-link code run **in Fabric**.
 Open this repository from the organizer's link in your browser and check that
 you are on the reviewed release or branch. You do not need the desktop app.
 You'll prompt **Copilot Chat in Codespaces** to create, change and verify real
-Fabric items in your organizer-assigned sandbox. The input data is fictional;
-the Lakehouse, notebooks, model and report are live. You sign in privately,
+Fabric items in an approved sandbox in your organization's Fabric environment.
+The input data is fictional; the Lakehouse, notebooks, model and report are live.
+You sign in privately,
 review each proposed change and authorize it before Copilot runs it.
 
 1. In [Lab 0: prerequisites](labs/00-prerequisites/README.md), check the
-   browser Codespace, Copilot Agent, Fabric access and Power BI Viewing.
+   browser Codespace, Copilot Agent, and your own Entra sign-in to Azure CLI
+   and Fabric CLI. No workspace setup or test report is needed.
 2. Use the [golden prompts](docs/participant-prompts.md) to
    [investigate the files and stage them in Fabric](labs/01-discovery/README.md).
 3. Build [trusted curation and a model](labs/02-curation-model/README.md).
@@ -61,13 +63,12 @@ definitions require an SME. Nothing here diagnoses a real customer's report.
 You need repository access, an organization-approved GitHub Copilot entitlement
 with in-editor Chat and Agent access, and Codespaces access/budget. **These do not grant Fabric
 capacity, Fabric/Power BI licenses, data access, or native Copilot entitlement.**
-The organizer assigns an isolated sandbox on an existing approved capacity
-and verifies that you can perform the required actions. If Fabric or Copilot
-Agent access is blocked, stop at Lab 0 and ask the organizer to resolve it.
-Local checks are prerequisites, not a substitute for the live workshop.
-See the [assigned live rehearsal](docs/rehearsal.md) for the private setup pack
-and guarded commands, and [the access matrix](docs/live-fabric.md) for
-action-specific permissions.
+If Copilot Agent or either CLI sign-in is blocked, stop at Lab 0 and ask the
+organizer to help. In Lab 1, your Fabric owner and organizer confirm an
+isolated workspace on existing approved capacity before you make any changes.
+See the [live setup guide](docs/rehearsal.md#organizer-setup-for-the-live-labs)
+for the assignment files and guarded commands, and
+[the access matrix](docs/live-fabric.md) for action-specific permissions.
 
 **One supervised browser Codespaces rehearsal passed with Copilot Chat in Agent
 mode.** Copilot invoked the live Fabric build, model, Date fault/restore, and

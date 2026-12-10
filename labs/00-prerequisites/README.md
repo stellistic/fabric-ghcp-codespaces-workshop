@@ -4,9 +4,10 @@
 
 Do this before the workshop, on the same browser and network you plan to use.
 You need the workshop GitHub repository, a GitHub account entitled to Copilot
-Agent, Codespaces access, and an approved Microsoft Entra account for your
-assigned Fabric sandbox. You'll use fictional data to make real changes in
-Fabric and verify a Power BI report. Nothing needs to be installed on your laptop.
+Agent, Codespaces access, and an approved Microsoft Entra account in the
+organization whose Fabric environment you'll use. Nothing needs to be
+installed on your laptop. Lab 0 checks the browser tools and sign-in only;
+you don't need setup files, a Fabric workspace, a capacity ID, or a test report.
 
 ## 1. Open the reviewed browser Codespace
 
@@ -39,7 +40,7 @@ Fabric and verify a Power BI report. Nothing needs to be installed on your lapto
 
    If given a reviewed commit, add `--expected-revision` followed by the
    facilitator's Git SHA (at least 7 characters). Wait for
-   `OFFLINE_CHECKS_PASSED` before continuing to the Copilot and Fabric checks
+   `OFFLINE_CHECKS_PASSED` before continuing to the Copilot and sign-in checks
    below. This is a local tools check, not a workshop mode or a Fabric pass.
    It does not log in, install dependencies or call a network service.
    If setup is blocked, use the
@@ -66,70 +67,46 @@ Fabric and verify a Power BI report. Nothing needs to be installed on your lapto
 
 ![Lab 0 Copilot readiness result with the Git revision, workshop skill, and public documentation search highlighted](images/06-verify-copilot-readiness.png)
 
-## 3. Check Microsoft Entra and Fabric access
+## 3. Verify Azure CLI and Fabric CLI sign-in
 
-These are separate from GitHub sign-in. Do this only with the facilitator's
-approval. Obtain the organizer's private setup pack:
-`demo.local.yaml`, `workshop.local.yaml`, `workshop-report.local.json`,
-and a **Power BI test report link**. Use only your assigned synthetic target.
+This is separate from GitHub sign-in. Use your own approved organizational
+account and follow your organization's identity policy.
 
-1. In **Explorer**, right-click the workshop folder and choose **Upload**.
-   Put the three assigned files next to `README.md`, not in another folder.
-   They are ignored by Git. Check the names and use exactly the files the
-   organizer sent. Keep
-   `allow_live_read: true`, `allow_live_write: false`, `sandbox: false` and
-   `approved_data: synthetic-only`. Both item IDs stay `null`. The facilitator
-   can use the [setup instructions](../../docs/rehearsal.md#organizer-setup-and-private-sign-in)
-   to prepare the file. Never paste it into Chat or a support ticket.
-2. **In the terminal, not in Chat**, start the approved browser rehearsal
-   sign-in. Use this only if the organizer and identity policy allow a temporary
-   plaintext-in-RAM profile on an owner-only `tmpfs` with no active swap:
+1. Get your organization's **Directory (tenant) ID**, not a subscription,
+   workspace or capacity ID. If you have portal access, open the
+   [Microsoft Entra admin center](https://entra.microsoft.com/), select your
+   organization's directory, and go to **Microsoft Entra ID → Overview**.
+   If you can't see the tenant ID, ask your identity administrator for it.
+   Use it only in the terminal commands below, not in Copilot Chat.
+2. In your Codespace, select **Terminal → New Terminal**. Replace
+   `YOUR_ENTRA_TENANT_ID` with the tenant ID in lowercase. Run this
+   **in the terminal, not in Chat**. The wrapper signs into Azure CLI with
+   Entra, then signs into Fabric CLI using that Azure CLI session. Use it
+   only if your organization permits device-code sign-in and the temporary
+   owner-only plaintext cache in RAM with no active swap.
 
    ```bash
-   uv run --frozen --no-sync python -m workshop.chat_auth login --approve-volatile-cache
+   uv run --frozen --no-sync python -m workshop.chat_auth login --tenant YOUR_ENTRA_TENANT_ID --approve-volatile-cache
    ```
 
 3. Open the official Microsoft device sign-in page as instructed by Azure CLI.
    Enter the displayed code there, choose your approved Entra account, and complete
-   MFA privately. Wait for **Isolated sign-in completed**. Never share the code,
+   MFA privately. Wait for **Isolated sign-in completed for Azure CLI and Fabric CLI**. Never share the code,
    account screen, credentials, or sign-in URL. If you see a Conditional Access,
    MFA, compliant-device, or permissions block, stop and give the facilitator
    only the error category. Do not retry with a personal account or bypass policy.
-4. Open a **new Codespace terminal** so the sign-in output and code are no
-   longer visible. Run the checker there. It reads your private assignment
-   locally, so you don't have to type tenant, workspace or capacity values.
+4. Close the sign-in terminal and open a **new Codespace terminal** so the
+   sign-in output and code are no longer visible. Run this with the same
+   tenant ID:
 
    ```bash
-   uv run --frozen --no-sync python -m workshop.prerequisites --fabric
+   uv run --frozen --no-sync python -m workshop.prerequisites --tenant YOUR_ENTRA_TENANT_ID
    ```
 
-   `LIVE_READ_CHECKS_PASSED` means the CLI could use the existing sign-in to
-   read the exact workspace and verify capacity assignment, with zero Fabric
-   mutations. It does not prove the capacity is active, that you can run Spark
-   or write items, or that Chat can access Fabric.
-
-   ![Lab 0 terminal showing LIVE_READ_CHECKS_PASSED, Entra sign-in, read-only Fabric workspace and saved JSON checks](images/07-run-live-terminal-check.png)
-
-5. Hide the terminal after sign-in, then paste the
-   [read-only Fabric access prompt](../../docs/participant-prompts.md#check-fabric-access)
-   into the same Codespace's Copilot Agent. Check its zero-mutation result before
-   continuing. Ask the facilitator to confirm licenses, capacity state, and
-   narrowly scoped write permissions. Do not enable writes in Lab 0.
-
-![Lab 0 Copilot Agent preflight showing exit zero, verified capacity assignment and zero Fabric mutations; target details redacted](images/08-verify-copilot-fabric-preflight.png)
-
-## 4. Open Power BI Viewing mode
-
-Open the facilitator's test report in a separate browser tab. Complete any
-Microsoft sign-in privately and check that the report renders in **Viewing**
-mode. Browser report access is a different check from terminal or Chat access.
-If all you see is a sign-in or access request, report that blocker without
-requesting broad permissions. See the
-[annotated viewing example](../03-reporting/README.md#verify-the-saved-report).
-
-![Power BI ribbon with the Viewing mode selector highlighted](images/09-check-power-bi-viewing.png)
-
-![Rendered test report with the three KPI cards, month chart, and plant chart highlighted](images/10-check-test-report-renders.png)
+   Look for `ENTRA_SIGN_IN_CHECKS_PASSED` and `PASS` for both
+   `entra-session` and `fabric-cli-session`. This checks the sign-in status of
+   both CLIs for the selected tenant. It does not check workspace access,
+   capacity, licensing or Power BI permissions.
 
 ## Share your result
 
@@ -144,15 +121,23 @@ facilitator's approved channel, not a public issue or commit.
 | Result | Next step |
 | --- | --- |
 | `SETUP_BLOCKED` | Verify the reviewed checkout and wait for Codespace setup. If Copilot Agent is unavailable, stop and tell the organizer what is blocked. |
-| `OFFLINE_CHECKS_PASSED` | Local tools passed. Finish Copilot, Entra, Fabric and Power BI checks above; don't start Lab 1 yet. |
-| `LIVE_CHECKS_BLOCKED` | Share the first blocked check with the organizer. Don't work around sign-in or scope restrictions. |
-| `LIVE_READ_CHECKS_PASSED` | Verify Fabric access from Chat and Power BI Viewing, and confirm with the organizer that your assigned run can make the scoped writes. Then start [Lab 1](../01-discovery/README.md). |
+| `OFFLINE_CHECKS_PASSED` | Local tools passed. Finish the Copilot check and the two CLI sign-in checks above. |
+| `ENTRA_SIGN_IN_CHECKS_BLOCKED` | Share the first blocked check with the organizer. Don't work around sign-in or policy restrictions. |
+| `ENTRA_SIGN_IN_CHECKS_PASSED` | If the Copilot readiness prompt also passed, you're ready for [Lab 1](../01-discovery/README.md). |
 
-**If your Codespace stopped:** a restart can clear the temporary sign-in.
-Use the [resume checklist](../../docs/rehearsal.md#resume-after-an-interruption);
-do not create a second copy of the workshop items.
+**If your Codespace stopped:** the temporary sign-in can be lost. Reopen
+the same Codespace and repeat step 3's private sign-in if needed. If you've
+already started live work, follow the
+[resume checklist](../../docs/rehearsal.md#resume-after-an-interruption).
 
-The annotated images on this page are from a real Lab 0 trial. Browser tabs,
-account and workspace identifiers, and sign-in screens are omitted. The
-terminal images predate the one-time assignment pack; use the commands in
-this guide rather than copying the screenshot.
+**If you signed in with the wrong account:** clear the temporary profile for
+that tenant from a private terminal, then sign in again with the approved
+account. This removes the local profile; it does not sign you out of the
+browser.
+
+```bash
+uv run --frozen --no-sync python -m workshop.chat_auth clear --tenant YOUR_ENTRA_TENANT_ID
+```
+
+The annotated images on this page are from a real Codespace trial. Browser
+tabs, identifiers and sign-in screens are omitted.

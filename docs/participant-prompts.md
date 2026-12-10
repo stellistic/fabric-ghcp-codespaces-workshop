@@ -8,7 +8,8 @@ these prompts as written or adapt the goal, the evidence you want to see,
 and what must not change. You don't need to add IDs, commands, or approval
 hashes to the prose.
 
-Your organizer supplies the private assignment files once.
+Before live work in Lab 1, use the approved assignment files for your
+organization's Fabric sandbox. Lab 0 does not require these files.
 Expand each tool request. Check the target, what the command does, and (where
 applicable) that its approval value matches the plan you reviewed. Approve only
 that action with **Allow Once** if prompted. This button permits a tool call;
@@ -25,15 +26,6 @@ here and show me the actual revision? Load the workshop skill and, if
 Microsoft Learn is available, look up the public Fabric report definition
 format. Don't include anything about my workspace or account in that query.
 This is just a setup check; don't sign in or contact my Fabric workspace.
-```
-
-### Check Fabric access
-
-```text
-I've signed in privately and set up my workshop assignment. Can you check
-from this Chat that the intended Fabric workspace and capacity assignment
-are reachable? Use the workshop's read-only check, show what passed, and
-stop without creating or changing anything.
 ```
 
 ### Confirm one reviewed action
@@ -58,6 +50,16 @@ things the files disagree with? Show me one join that could change a number
 in the report, and one question I should ask the business owner. Run the
 workshop's discovery check and show me the evidence. Please don't change the
 source files or contact Fabric.
+```
+
+### Check Fabric access
+
+```text
+I've signed in privately and set up the workshop assignment for our Fabric
+sandbox. Before we create anything, can you check from this Chat that the
+intended workspace is reachable and on the assigned capacity? Use the
+workshop's read-only check, tell me what passed, and stop without changing
+anything.
 ```
 
 ### Create the Lakehouse

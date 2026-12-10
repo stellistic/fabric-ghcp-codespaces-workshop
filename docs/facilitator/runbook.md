@@ -12,7 +12,7 @@ clinical model. Business and clinical interpretation always needs an SME.
 |---|---|
 | 10:00–10:15 | Requirements and the outcome/context/investigate/evidence/approve/execute/verify/iterate loop; define one domain/report and business owner |
 | 10:15–10:40 | Show how GitHub Copilot helped prepare this workshop: real task briefs, source diffs, failing/passing checks and [preparation trail](../preparation-trail.md); do not live-regenerate everything |
-| 10:40–11:00 | Review [Lab 0 readiness reports](../../labs/00-prerequisites/README.md); confirm each participant's live sandbox access or record the blocker before starting Lab 1 |
+| 10:40–11:00 | Review [Lab 0 readiness reports](../../labs/00-prerequisites/README.md) for Copilot Agent and sign-in to Azure CLI and Fabric CLI |
 | 11:00–11:40 | [Discovery and staging lab](../../labs/01-discovery/README.md): challenge the dictionary, verify joins and approve Copilot's first Lakehouse creation and file upload in Fabric |
 | 11:40–12:00 | [Curation lab](../../labs/02-curation-model/README.md): approve and verify the Fabric notebooks one at a time |
 | 12:00–13:00 | Lunch; optional bounded local/read-only task or already-approved synthetic task with an owner and timeout; no unattended production writes |
@@ -46,7 +46,7 @@ participants.
 Use the [Codespaces guide](../codespaces.md), [prompts](../participant-prompts.md),
 [screenshot checklist](chat-evidence.md) and [assigned live runner](../rehearsal.md).
 Start on the reviewed branch with a fresh pinned devcontainer. Verify local
-tools and Copilot Agent in Lab 0, then prompt the **Chat panel** to run the
+tools, Copilot Agent and CLI sign-in in Lab 0, then prompt the **Chat panel** to run the
 approved Fabric commands. A command typed into the terminal by the operator
 is not evidence of agent execution. Authenticate interactively
 as the approved account without putting tokens in prompts or terminal history.
@@ -62,14 +62,16 @@ local mock test**.
 - Share the reviewed repo branch and commit, Codespaces billing/access
   expectations, and the Lab 0 link. Ask participants to run it from their
   planned browser and network, then return only the sanitized JSON and manual
-  status for Workspace Trust, Copilot Agent, and Power BI Viewing.
-- Assign an isolated synthetic target and unique run slug.
-  Supply the [private assignment pack](../rehearsal.md#organizer-setup-and-private-sign-in)
-  and permission-checked Power BI test report link through an authorized
-  channel. Confirm the browser sign-in route is approved for the learner's
-  tenant and device. Keep new runs separate from any facilitator demo.
-- Treat `LIVE_READ_CHECKS_PASSED` as read access only. Confirm Contributor or
-  the action-specific minimum permissions, license and capacity health
+  status for Workspace Trust and Copilot Agent. Confirm the browser
+  sign-in route is approved for the learner's tenant and device.
+  `ENTRA_SIGN_IN_CHECKS_PASSED` verifies the two CLI sessions, not Fabric access.
+  No assignment files or test report are needed for Lab 0.
+- For Lab 1, coordinate an isolated sandbox in the learner's Fabric
+  environment and a unique run slug. Supply the
+  [private assignment files](../rehearsal.md#organizer-setup-for-the-live-labs)
+  through an authorized channel. Keep new runs separate from any facilitator demo.
+- Check workspace and capacity assignment before the first live write.
+  Confirm Contributor or the action-specific minimum permissions, license and capacity health
   separately. Route missing Copilot seat/trust to GitHub administrators,
   device-code/MFA/Conditional Access to the identity owner, and workspace
   or report access to the Fabric owner. Mark blocked participants incomplete
@@ -78,8 +80,8 @@ local mock test**.
 
 ### Group rehearsal and capacity
 
-Prepare the private assignments, report scaffold and test report before
-participants arrive. Participants prompt Copilot to stage the 13 inputs in
+Prepare the private assignments and approved report scaffold for the live
+labs. Participants prompt Copilot to stage the 13 inputs in
 Lab 1. Give each pair/person a separately approved isolated sandbox; names
 alone are not sufficient isolation. Use the same immutable dataset and reviewed
 notebook version.
@@ -91,8 +93,8 @@ after each exercise and again at exit.
 
 ## If a participant is blocked
 
-For unresolved access, keep Lab 0 marked blocked and route the issue to the
-owner. For a queued job or an uncertain result, preserve the receipts and
+Mark the affected lab blocked and route the issue to the owner. For a queued
+job or an uncertain result, preserve the receipts and
 [resume the same live run](../rehearsal.md#resume-after-an-interruption) from
 the first unverified checkpoint. Don't skip verification, reset the sandbox,
 or run an alternate simulator as completion.

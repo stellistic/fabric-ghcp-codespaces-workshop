@@ -1,4 +1,4 @@
-"""Lab 0: local readiness and, on explicit request, read-only Fabric preflight."""
+"""Lab 0: local readiness and, on explicit request, Entra sign-in status."""
 
 import argparse
 import json
@@ -12,15 +12,11 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FABRIC_CHECKS = (
-    "fabric-config", "fabric-profile", "entra-session", "fabric-workspace", "capacity-assignment",
-)
+SIGN_IN_CHECKS = ("fabric-profile", "entra-session", "fabric-cli-session")
 MANUAL = (
     "Verify Workspace Trust and GitHub Copilot Agent in the Codespace by running the Lab 0 Chat prompt.",
     "If using Microsoft Learn MCP, review its public query and confirm its tool result in Chat.",
-    "For the live lane, rerun the workspace preflight from Copilot Agent itself.",
-    "For reporting, verify you can open the facilitator's test report in Power BI Viewing mode.",
-    "The facilitator must confirm active capacity, licenses, write permissions and separate write approval.",
+    "Workspace, capacity and report access are not checked in Lab 0.",
 )
 
 
@@ -86,44 +82,16 @@ def _local_checks(root: Path, revision: str | None) -> list[Check]:
 
 def _blocked(checks: list[Check], step: str, detail: str) -> list[Check]:
     checks.append(Check(step, "BLOCKED", detail))
-    for name in FABRIC_CHECKS[len(checks):]:
+    for name in SIGN_IN_CHECKS[len(checks):]:
         checks.append(Check(name, "NOT_CHECKED", "Resolve the previous blocker before continuing."))
     return checks
 
 
-def fabric_checks(root: Path, capacity: str, revision: str | None = None) -> list[Check]:
-    from workshop.assignment import ASSIGNMENT_FILE, load_assignment
+def sign_in_checks(root: Path, tenant: str) -> list[Check]:
     from workshop.chat_auth import profile_environment
-    from workshop.config import load_config
-    from workshop.live import LiveError, _uuid
+    from workshop.live import LiveError
 
-    config = root / "demo.local.yaml"
     checks: list[Check] = []
-    try:
-        if config.is_symlink() or not config.is_file() or not _ignored(root, "demo.local.yaml"):
-            raise ValueError("local configuration is not safe")
-        cfg = load_config(config)
-        tenant = _uuid(cfg.fabric.tenant_id)
-        _uuid(cfg.fabric.workspace_id)
-        local = root / ASSIGNMENT_FILE
-        assignment = (load_assignment(root, config, cfg, capacity=capacity)
-                      if local.exists() or local.is_symlink() else None)
-        if assignment is None:
-            _uuid(capacity)
-        elif revision is not None and not assignment.revision.startswith(revision):
-            raise ValueError("requested revision differs from the assignment")
-        if assignment is not None:
-            assignment.scaffold(root)
-        if (not cfg.security.allow_live_read or cfg.security.allow_live_write or cfg.fabric.sandbox
-                or cfg.security.approved_data != "synthetic-only"
-                or cfg.fabric.lakehouse_id is not None or cfg.fabric.model_id is not None):
-            raise ValueError("prerequisite config must be read-only")
-    except (OSError, ValueError, LiveError, TypeError):
-        return _blocked(checks, "fabric-config", (
-            "Use the reviewed checkout and complete ignored setup pack from the facilitator. "
-            "Keep sandbox and live writes false; leave Lakehouse and model IDs null."
-        ))
-    checks.append(Check("fabric-config", "PASS", "Read-only synthetic configuration and any assignment verified."))
     try:
         profile = _profile(root, tenant)
     except FileNotFoundError:
@@ -131,69 +99,49 @@ def fabric_checks(root: Path, capacity: str, revision: str | None = None) -> lis
             "The temporary profile is absent. Complete the approved private sign-in; a Codespace stop clears it."
         ))
     except (LiveError, OSError):
-        return _blocked(checks, "fabric-profile", "A private, no-swap RAM profile could not be verified. Use offline.")
+        return _blocked(checks, "fabric-profile", "A private, no-swap RAM profile could not be verified. Stop here.")
     checks.append(Check("fabric-profile", "PASS", "The isolated, owner-only RAM profile is available."))
+    env = profile_environment(profile)
     identity = _run(root, ["az", "account", "show", "--query", "tenantId", "--output", "tsv", "--only-show-errors"],
-                    env=profile_environment(profile))
+                    env=env)
     if identity is None or identity.returncode != 0:
         return _blocked(checks, "entra-session", "No usable Azure CLI account. See the private sign-in instructions.")
     if identity.stdout.strip().lower() != tenant:
-        return _blocked(checks, "entra-session", "The Azure CLI account is not in the facilitator-approved tenant.")
-    checks.append(Check("entra-session", "PASS", "Azure CLI sees an account for the configured tenant."))
-    target_args = [] if assignment else ["--run", "lab0check", "--capacity-id", capacity]
-    result = _run(root, [
-        sys.executable, "-m", "workshop.chat_auth", "run", "rehearsal", *target_args, "--timeout", "25", "workspace",
-    ])
+        return _blocked(checks, "entra-session", "The Azure CLI account is not in the selected tenant.")
+    checks.append(Check("entra-session", "PASS", "Azure CLI is signed in to the selected tenant."))
+    result = _run(root, ["fab", "auth", "status", "--output_format", "json"], env=env)
     if result is None or result.returncode:
-        detail = result.stderr if result is not None else ""
-        if "workspace capacity does not match the approved assignment" in detail:
-            checks.append(Check("fabric-workspace", "PASS", "Fabric resolved the configured workspace."))
-            return _blocked(checks, "capacity-assignment", "The workspace is not on the expected capacity.")
-        reasons = (
-            ("HTTP 401", "Fabric rejected authentication. Check sign-in and tenant policy with the facilitator."),
-            ("HTTP 403", "The identity could not read the workspace. Ask the facilitator to confirm access."),
-            ("HTTP 404", "Fabric could not find the target. Ask the facilitator to check the workspace and capacity."),
-            ("HTTP 429", "Fabric rate-limited this read. Wait before retrying."),
-            ("authentication expired, missing, or tenant mismatch", "Fabric CLI sign-in is unusable for this tenant."),
-        )
-        hint = next((msg for text, msg in reasons if text in detail),
-                    "Fabric preflight not verified. Ask the facilitator to check sign-in, network and access.")
-        return _blocked(checks, "fabric-workspace", hint)
+        return _blocked(checks, "fabric-cli-session", "Fabric CLI did not confirm sign-in. Check sign-in and policy.")
     try:
-        receipt = json.loads(result.stdout)
-        verified = receipt == {
-            "workspace": cfg.fabric.workspace_name, "capacity_assignment": "Verified",
-            "run": assignment.run if assignment else "lab0check", "mutations": 0,
-        } and type(receipt["mutations"]) is int
-    except ValueError:
+        status = json.loads(result.stdout)
+        sessions = status["result"]["data"]
+        verified = (status["status"] == "Success" and isinstance(sessions, list) and len(sessions) == 1
+                    and sessions[0]["logged_in"] is True and sessions[0]["tenant_id"] == tenant)
+    except (ValueError, TypeError, KeyError):
         verified = False
     if not verified:
-        return _blocked(checks, "fabric-workspace", "The workspace read did not return the expected zero-write result.")
-    return checks + [
-        Check("fabric-workspace", "PASS", "Read the exact workspace in the expected tenant; zero mutations."),
-        Check("capacity-assignment", "PASS", "Assignment verified. Ask the facilitator to confirm it is active."),
-    ]
+        return _blocked(checks, "fabric-cli-session", "Fabric CLI did not confirm sign-in to the selected tenant.")
+    return checks + [Check("fabric-cli-session", "PASS", "Fabric CLI is signed in to the selected tenant.")]
 
 
-def build_report(root: Path, *, fabric: bool, revision: str | None, capacity: str = "") -> dict:
+def build_report(root: Path, *, revision: str | None, tenant: str | None = None) -> dict:
     checks = _local_checks(root, revision)
-    offline = all(check.status != "BLOCKED" for check in checks if check.id != "live-tools")
-    if fabric and offline and all(check.status != "BLOCKED" for check in checks):
-        live_checks = fabric_checks(root, capacity, revision)
-        if revision is None and live_checks[0].status == "PASS":
-            checks = [Check("revision", "PASS", "Checkout matches the organizer's assigned revision.")
-                      if check.id == "revision" else check for check in checks]
-        checks.extend(live_checks)
+    local_ready = all(check.status != "BLOCKED" for check in checks)
+    if tenant is not None and local_ready:
+        sessions = sign_in_checks(root, tenant)
+        checks.extend(sessions)
+        outcome = ("ENTRA_SIGN_IN_CHECKS_PASSED"
+                   if all(check.status == "PASS" for check in sessions)
+                   else "ENTRA_SIGN_IN_CHECKS_BLOCKED")
     else:
-        checks.extend(Check(name, "NOT_CHECKED", "Run the opt-in Fabric check after setup and private sign-in.")
-                      for name in FABRIC_CHECKS)
-    live = fabric and offline and all(
-        check.status == "PASS" for check in checks if check.id in ("live-tools", *FABRIC_CHECKS)
-    )
+        checks.extend(
+            Check(name, "NOT_CHECKED", "Check sign-in after the local tools and private login are ready.")
+            for name in SIGN_IN_CHECKS
+        )
+        outcome = "OFFLINE_CHECKS_PASSED" if local_ready else "SETUP_BLOCKED"
     return {
         "version": 1,
-        "result": ("LIVE_READ_CHECKS_PASSED" if live else "LIVE_CHECKS_BLOCKED" if fabric
-                   else "OFFLINE_CHECKS_PASSED" if offline else "SETUP_BLOCKED"),
+        "result": outcome,
         "checks": [asdict(check) for check in checks],
         "manual": list(MANUAL),
     }
@@ -221,23 +169,26 @@ def write_report(root: Path, report: dict) -> Path:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected-revision", help="reviewed commit SHA or 7+ character prefix")
-    parser.add_argument("--fabric", action="store_true", help="read the approved sandbox; does not sign in or write")
-    parser.add_argument("--capacity-id", help="facilitator-approved capacity UUID for legacy explicit setup")
+    parser.add_argument("--tenant", help="check the existing Azure and Fabric CLI sign-in for this Entra tenant UUID")
     args = parser.parse_args(argv)
-    if args.capacity_id and not args.fabric:
-        parser.error("--capacity-id requires --fabric")
     revision = args.expected_revision.lower() if args.expected_revision else None
     if revision is not None and not re.fullmatch(r"[0-9a-f]{7,40}", revision):
         parser.error("expected revision must be 7–40 hexadecimal characters")
-    if args.capacity_id and revision is None:
-        parser.error("--expected-revision is required with an explicit capacity ID")
     if Path.cwd().resolve() != ROOT:
         print("Lab 0: run from the workshop checkout root.", file=sys.stderr)
         return 2
-    if args.fabric and Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
-        print("Lab 0: use uv run --frozen --no-sync for the Fabric check after setup.", file=sys.stderr)
-        return 2
-    report = build_report(ROOT, fabric=args.fabric, revision=revision, capacity=args.capacity_id or "")
+    tenant = args.tenant
+    if tenant is not None:
+        if Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
+            print("Lab 0: use uv run --frozen --no-sync for the sign-in check after setup.", file=sys.stderr)
+            return 2
+        from workshop.live import LiveError, _uuid
+
+        try:
+            tenant = _uuid(tenant)
+        except LiveError:
+            parser.error("--tenant must be a nonzero lowercase directory (tenant) UUID")
+    report = build_report(ROOT, revision=revision, tenant=tenant)
     print(report["result"])
     for check in report["checks"]:
         print(f"{check['status']:11} {check['id']}: {check['detail']}")

@@ -14,6 +14,12 @@ production or previous-run model. Keep the same workspace and receipts. Use
 the [approval reply](../../docs/participant-prompts.md#confirm-one-reviewed-action)
 only after reviewing the exact scope and restore plan.
 
+Before planning the report (step 3), get the
+[approved report template export](../../docs/rehearsal.md#approved-native-report-scaffold)
+from the organizer. In **Explorer**, right-click the workshop folder and choose
+**Upload**. Put `workshop-report.local.json` next to `README.md` and don't
+edit it. Keep it out of Chat and Git; the runner verifies its exact bytes.
+
 | Step | What to paste into Copilot Agent, and what to review | What success looks like |
 |---|---|---|
 | 1. Review the fault | [Plan the Date fault](../../docs/participant-prompts.md#plan-the-live-date-fault). Compare the baseline against source SQL. Inspect the healthy snapshot and the diff; only the production-to-Date edge may become inactive. | A saved plan and restore path for the exact run-owned model. No model write yet. |
@@ -44,6 +50,8 @@ restoration or a write is uncertain, stop; don't continue to report publication.
    that all visuals return to the baseline. Do not edit, save, or republish
    during this viewing check. A saved link or a successful API response is
    not proof that the report renders.
+
+![Power BI ribbon from an earlier rehearsal with the Viewing mode selector highlighted](images/power-bi-viewing.png)
 
 ![Actual all-plant report with the three cards, monthly line and plant bars annotated](images/report-all-plants.png)
 
