@@ -12,19 +12,18 @@ tools run in the Codespace; Spark and semantic-link code run **in Fabric**.
 ## Start here
 
 Open this repository from the organizer's link in your browser and check that
-you are on the reviewed release or branch. Start with [Lab 0](labs/00-prerequisites/README.md);
-you do not need the desktop app. Then follow one path all the way through:
-
-- **Offline**: Codespaces and GitHub Copilot Agent only. Practice on the
-  synthetic files with no Microsoft sign-in or Fabric account.
-- **Live**: GitHub Copilot Agent runs Fabric in your organizer-assigned
-  synthetic sandbox. You sign in privately and review every write. If the
-  access check fails, use the offline path rather than widening access.
+you are on the reviewed release or branch. You do not need the desktop app.
+You'll prompt **Copilot Chat in Codespaces** to create, change and verify real
+Fabric items in an approved sandbox in your organization's Fabric environment.
+The input data is fictional; the Lakehouse, notebooks, model and report are live.
+You sign in privately,
+review each proposed change and authorize it before Copilot runs it.
 
 1. In [Lab 0: prerequisites](labs/00-prerequisites/README.md), check the
-   browser Codespace, Copilot Agent and, for the live lane only, Fabric access.
-2. Use the [copy/paste prompts](docs/participant-prompts.md) for
-   [discovery and dictionary verification](labs/01-discovery/README.md).
+   browser Codespace, Copilot Agent, and your own Entra sign-in to Azure CLI
+   and Fabric CLI. No workspace setup or test report is needed.
+2. Use the [golden prompts](docs/participant-prompts.md) to
+   [investigate the files and stage them in Fabric](labs/01-discovery/README.md).
 3. Build [trusted curation and a model](labs/02-curation-model/README.md).
 4. [Investigate and repair monthly reporting](labs/03-reporting/README.md).
 5. Optionally apply the read-only method to **one approved domain/report**, recording
@@ -34,28 +33,6 @@ Facilitators: [runbook and timed agenda](docs/facilitator/runbook.md),
 [approved-environment record](templates/approved-environment.md),
 [expected results](docs/facilitator/expected-results.md),
 [preparation trail](docs/preparation-trail.md).
-
-## Reproducible offline path
-
-These are the offline commands for Copilot Chat or independent verification in
-the remote terminal after the devcontainer setup completes:
-
-```bash
-make gates
-make offline
-make report.fault
-make report.check       # expected nonzero: repeated monthly totals
-make report.plan        # review results/repair-plan.json; copy its SHA256
-# After independently reviewing the one-relationship diff:
-make report.repair APPROVE_PLAN=<reviewed-sha256>
-make report.check       # all 30 production months and the total must match
-```
-
-`make offline` reads only committed synthetic fixtures and writes ignored local
-evidence. It does **not** call GitHub Copilot, authenticate, provision, or contact
-Fabric. The fault is an explicitly labeled, narrow **offline Date-filter
-simulator**, not a general DAX engine. The optional live path uses the same
-source/month acceptance criteria and an actual DAX query.
 
 ## Architecture and contracts
 
@@ -86,11 +63,12 @@ definitions require an SME. Nothing here diagnoses a real customer's report.
 You need repository access, an organization-approved GitHub Copilot entitlement
 with in-editor Chat and Agent access, and Codespaces access/budget. **These do not grant Fabric
 capacity, Fabric/Power BI licenses, data access, or native Copilot entitlement.**
-The offline path needs no Fabric account. For optional Fabric work, an owner
-pre-stages an approved, isolated sandbox on an existing supported capacity.
-See the [assigned live rehearsal](docs/rehearsal.md) for the private setup pack
-and guarded commands, and [the access matrix](docs/live-fabric.md) for
-action-specific permissions.
+If Copilot Agent or either CLI sign-in is blocked, stop at Lab 0 and ask the
+organizer to help. In Lab 1, your Fabric owner and organizer confirm an
+isolated workspace on existing approved capacity before you make any changes.
+See the [live setup guide](docs/rehearsal.md#organizer-setup-for-the-live-labs)
+for the assignment files and guarded commands, and
+[the access matrix](docs/live-fabric.md) for action-specific permissions.
 
 **One supervised browser Codespaces rehearsal passed with Copilot Chat in Agent
 mode.** Copilot invoked the live Fabric build, model, Date fault/restore, and

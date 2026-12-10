@@ -8,6 +8,7 @@ from workshop.live import LiveError
 
 MOUNTINFO = "26 20 0:23 / /dev/shm rw,nosuid,nodev - tmpfs shm rw,size=65536k\n"
 SWAPS = "Filename Type Size Used Priority\n"
+TENANT = "11111111-1111-4111-8111-111111111111"
 
 
 @pytest.mark.parametrize("mounts,swaps", [
@@ -54,3 +55,75 @@ def test_scope_profile_seed_is_bound_to_checkout_and_tenant():
     name = chat_auth.profile_name(root, tenant)
     assert name != chat_auth.profile_name(root / "other", tenant)
     assert name != chat_auth.profile_name(root, "other")
+
+
+def test_tenant_login_does_not_read_workshop_assignment(monkeypatch, tmp_path):
+    monkeypatch.setattr(chat_auth.sys, "platform", "linux")
+    monkeypatch.setenv("CODESPACES", "true")
+    monkeypatch.setattr(chat_auth, "ROOT", tmp_path)
+    monkeypatch.setattr(chat_auth, "RAM", tmp_path)
+    monkeypatch.setattr(chat_auth, "verify_codespace_ram", lambda: None)
+    monkeypatch.setattr(chat_auth.os, "umask", lambda mode: None)
+    monkeypatch.setattr(chat_auth, "load_config", lambda *args: pytest.fail("Lab 0 must not load a workspace"))
+    monkeypatch.setattr(chat_auth, "load_assignment", lambda *args: pytest.fail("Lab 0 must not load an assignment"))
+    calls = []
+    monkeypatch.setattr(chat_auth, "_login", lambda path, tenant: calls.append((path, tenant)))
+
+    assert chat_auth.main(["login", "--tenant", TENANT, "--approve-volatile-cache"]) == 0
+    assert calls == [(tmp_path / chat_auth.profile_name(tmp_path, TENANT), TENANT)]
+
+
+def test_invalid_tenant_does_not_start_login(monkeypatch, tmp_path):
+    monkeypatch.setattr(chat_auth.sys, "platform", "linux")
+    monkeypatch.setenv("CODESPACES", "true")
+    monkeypatch.setattr(chat_auth, "RAM", tmp_path)
+    monkeypatch.setattr(chat_auth, "_login", lambda *args: pytest.fail("must not start login"))
+
+    assert chat_auth.main(["login", "--tenant", "invalid", "--approve-volatile-cache"]) == 1
+
+
+def test_tenant_login_profile_does_not_replace_live_configuration(monkeypatch, tmp_path):
+    root = chat_auth.ROOT
+    config = tmp_path / "demo.local.yaml"
+    monkeypatch.setattr(chat_auth.sys, "platform", "linux")
+    monkeypatch.setenv("CODESPACES", "true")
+    monkeypatch.setattr(chat_auth, "RAM", tmp_path)
+    monkeypatch.setattr(chat_auth, "verify_codespace_ram", lambda: None)
+    monkeypatch.setattr(chat_auth.os, "umask", lambda mode: None)
+    profile = tmp_path / chat_auth.profile_name(root, TENANT)
+    profile.mkdir(mode=0o700)
+    calls = []
+    monkeypatch.setattr(
+        chat_auth.os, "execve", lambda program, args, env: calls.append((args, env["AZURE_CONFIG_DIR"])),
+    )
+    args = ["--config", str(config), "run", "rehearsal", "workspace"]
+
+    assert chat_auth.main(args) == 1
+    assert not calls
+
+    config.write_text(
+        (root / "demo.yaml").read_text().replace("tenant_id: null", f"tenant_id: {TENANT}")
+        .replace("workspace_id: null", "workspace_id: 22222222-2222-4222-8222-222222222222")
+        .replace("workspace_name: null", "workspace_name: Workshop sandbox")
+        .replace("allow_live_read: false", "allow_live_read: true"),
+    )
+    chat_auth.main(args)
+    assert calls == [(
+        [chat_auth.sys.executable, "-m", "workshop.rehearsal", "--config", str(config), "workspace"],
+        str(profile / "azure"),
+    )]
+
+
+def test_clear_tenant_profile_leaves_other_profiles_alone(monkeypatch, tmp_path):
+    monkeypatch.setattr(chat_auth.sys, "platform", "linux")
+    monkeypatch.setenv("CODESPACES", "true")
+    monkeypatch.setattr(chat_auth, "RAM", tmp_path)
+    monkeypatch.setattr(chat_auth, "load_config", lambda *args: pytest.fail("Lab 0 must not load a workspace"))
+    profile = tmp_path / chat_auth.profile_name(chat_auth.ROOT, TENANT)
+    neighbor = tmp_path / chat_auth.profile_name(chat_auth.ROOT, "22222222-2222-4222-8222-222222222222")
+    profile.mkdir(mode=0o700)
+    neighbor.mkdir(mode=0o700)
+
+    assert chat_auth.main(["clear", "--tenant", TENANT]) == 0
+    assert not profile.exists()
+    assert neighbor.is_dir()

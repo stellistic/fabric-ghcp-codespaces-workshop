@@ -97,30 +97,41 @@ def _login(profile: Path, tenant: str) -> None:
     except (LiveError, OSError, subprocess.TimeoutExpired, KeyboardInterrupt):
         shutil.rmtree(require_private_directory(profile))
         raise
-    print("Isolated sign-in completed. Verify the target with a read-only command from Copilot Chat.")
+    print("Isolated sign-in completed for Azure CLI and Fabric CLI.")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default=Path("demo.local.yaml"), type=Path)
+    parser.add_argument("--config", type=Path, help="workshop target configuration (default: demo.local.yaml)")
     actions = parser.add_subparsers(dest="action", required=True)
     login = actions.add_parser("login", help="operator only, in a private terminal")
+    login.add_argument("--tenant", help="sign in for Lab 0 without a workshop workspace configuration")
     login.add_argument("--approve-volatile-cache", action="store_true", required=True)
-    actions.add_parser("clear", help="operator only; remove this exact volatile profile")
+    clear = actions.add_parser("clear", help="operator only; remove this exact volatile profile")
+    clear.add_argument("--tenant", help="clear the profile for an explicit Lab 0 tenant")
     run = actions.add_parser("run", help="execute a named workshop Fabric runner, never a login")
     run.add_argument("module", choices=("live", "rehearsal"))
     run.add_argument("args", nargs=argparse.REMAINDER)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if sys.platform != "linux" or os.environ.get("CODESPACES") != "true" or RAM.resolve() != RAM:
             raise LiveError("the volatile profile is for an approved Linux Codespace only")
-        config_path = args.config.absolute()
-        if config_path.is_symlink():
-            raise LiveError("use a real, ignored local configuration file")
-        config = load_config(config_path)
-        if not config.security.allow_live_read or config.security.approved_data != "synthetic-only":
-            raise LiveError("configure approved synthetic-only reads before using the volatile profile")
-        tenant = _uuid(config.fabric.tenant_id)
+        config_path = (args.config or Path("demo.local.yaml")).absolute()
+        explicit_tenant = getattr(args, "tenant", None)
+        if explicit_tenant is not None:
+            if args.config is not None:
+                raise LiveError("choose either an explicit tenant for sign-in or a workshop configuration")
+            tenant = _uuid(explicit_tenant)
+        else:
+            if config_path.is_symlink():
+                raise LiveError("use a real, ignored local configuration file")
+            config = load_config(config_path)
+            if not config.security.allow_live_read or config.security.approved_data != "synthetic-only":
+                raise LiveError("configure approved synthetic-only reads before using the volatile profile")
+            tenant = _uuid(config.fabric.tenant_id)
+            assignment = ROOT / ASSIGNMENT_FILE
+            if args.action == "login" and (assignment.exists() or assignment.is_symlink()):
+                load_assignment(ROOT, config_path, config)
         profile = RAM / profile_name(ROOT, tenant)
         if args.action == "clear":
             if profile.exists() or profile.is_symlink():
@@ -130,9 +141,6 @@ def main() -> int:
         verify_codespace_ram()
         os.umask(0o077)
         if args.action == "login":
-            assignment = ROOT / ASSIGNMENT_FILE
-            if assignment.exists() or assignment.is_symlink():
-                load_assignment(ROOT, config_path, config)
             _login(profile, tenant)
             return 0
         if any(arg == "--config" or arg.startswith("--config=") for arg in args.args):

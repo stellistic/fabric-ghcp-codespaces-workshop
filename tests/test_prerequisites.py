@@ -1,14 +1,12 @@
 import json
 import subprocess
-from pathlib import Path
 
 import pytest
 
 from workshop import prerequisites as lab0
 
 TENANT = "11111111-1111-4111-8111-111111111111"
-WORKSPACE = "22222222-2222-4222-8222-222222222222"
-CAPACITY = "33333333-3333-4333-8333-333333333333"
+OTHER_TENANT = "22222222-2222-4222-8222-222222222222"
 REVISION = "ab" * 20
 
 
@@ -32,48 +30,43 @@ def test_offline_report_never_runs_identity_or_network_checks(monkeypatch, tmp_p
             subprocess.CompletedProcess(args, 0, "", "") if args[0] == str(python) else run(args, **kwargs)
         ),
     )
-    checks = lab0.build_report(tmp_path, fabric=False, revision=REVISION[:7])
+    checks = lab0.build_report(tmp_path, revision=REVISION[:7])
 
     assert checks["result"] == "OFFLINE_CHECKS_PASSED"
-    assert [item["status"] for item in checks["checks"] if item["id"] == "fabric-workspace"] == ["NOT_CHECKED"]
+    assert [item["status"] for item in checks["checks"] if item["id"] == "fabric-cli-session"] == ["NOT_CHECKED"]
     assert calls and all(args[0] == "git" for args in calls)
     assert "Copilot Agent" in str(checks["manual"])
 
 
-@pytest.fixture
-def live_config(tmp_path):
-    root = Path(__file__).resolve().parents[1]
-    (tmp_path / "demo.local.yaml").write_text(
-        (root / "demo.yaml").read_text().replace("tenant_id: null", f"tenant_id: {TENANT}")
-        .replace("workspace_id: null", f"workspace_id: {WORKSPACE}")
-        .replace("workspace_name: null", "workspace_name: Workshop sandbox")
-        .replace("allow_live_read: false", "allow_live_read: true"),
-    )
-    return tmp_path
-
-
 @pytest.mark.parametrize(("status", "expected"), [
     ("absent", "fabric-profile"),
-    ("wrong-tenant", "entra-session"),
-    ("workspace-denied", "fabric-workspace"),
+    ("wrong-azure-tenant", "entra-session"),
+    ("wrong-fabric-tenant", "fabric-cli-session"),
+    ("fabric-not-logged-in", "fabric-cli-session"),
+    ("fabric-malformed", "fabric-cli-session"),
     ("verified", None),
 ])
-def test_live_checks_distinguish_sign_in_from_workspace_access(monkeypatch, live_config, status, expected):
+def test_sign_in_checks_only_probe_existing_sessions(monkeypatch, tmp_path, status, expected):
     calls = []
 
     def run(root, args, **kwargs):
+        assert root == tmp_path
+        assert kwargs["env"]["AZURE_CONFIG_DIR"] == str(tmp_path / "azure")
         calls.append(args)
-        if args[0] == "git":
-            return subprocess.CompletedProcess(args, 0, "", "")
         if args[:3] == ["az", "account", "show"]:
-            return subprocess.CompletedProcess(args, 0, TENANT if status != "wrong-tenant" else WORKSPACE, "")
-        assert "workspace" in args and "publish" not in args
-        if status == "workspace-denied":
-            return subprocess.CompletedProcess(args, 1, "", "workshop rehearsal: Fabric HTTP 403; no changes retried")
+            return subprocess.CompletedProcess(args, 0, OTHER_TENANT if status == "wrong-azure-tenant" else TENANT, "")
+        assert args == ["fab", "auth", "status", "--output_format", "json"]
+        if status == "fabric-malformed":
+            return subprocess.CompletedProcess(args, 0, "raw FABRIC_AUTH_TOKEN", "raw diagnostic")
         return subprocess.CompletedProcess(
             args, 0, json.dumps({
-                "workspace": "Workshop sandbox", "capacity_assignment": "Verified", "run": "lab0check", "mutations": 0,
-            }), "",
+                "status": "Success",
+                "result": {"data": [{
+                    "logged_in": status != "fabric-not-logged-in",
+                    "tenant_id": OTHER_TENANT if status == "wrong-fabric-tenant" else TENANT,
+                    "token_fabric_powerbi": "FABRIC_AUTH_TOKEN",
+                }]},
+            }), "raw diagnostic",
         )
 
     def profile(root, tenant):
@@ -84,24 +77,20 @@ def test_live_checks_distinguish_sign_in_from_workspace_access(monkeypatch, live
 
     monkeypatch.setattr(lab0, "_run", run)
     monkeypatch.setattr(lab0, "_profile", profile)
-    checks = {check.id: check for check in lab0.fabric_checks(live_config, CAPACITY)}
-    failures = [check.id for check in checks.values() if check.status == "BLOCKED"]
+    monkeypatch.setattr(lab0, "_local_checks", lambda *args: [lab0.Check("local-tools", "PASS", "Tools available.")])
+    report = lab0.build_report(tmp_path, revision=None, tenant=TENANT)
+    assert report["result"] == ("ENTRA_SIGN_IN_CHECKS_BLOCKED" if expected else "ENTRA_SIGN_IN_CHECKS_PASSED")
+    checks = {check["id"]: check["status"] for check in report["checks"]}
+    failures = [name for name, result in checks.items() if result == "BLOCKED"]
     assert failures == ([expected] if expected else [])
-    if status in ("absent", "wrong-tenant"):
-        assert checks["fabric-workspace"].status == "NOT_CHECKED"
-    assert "login" not in [arg for call in calls for arg in call]
-    assert all(value not in str(checks) for value in (TENANT, WORKSPACE, CAPACITY, "Workshop sandbox", "private cache"))
-
-
-def test_fabric_check_rejects_write_enabled_config_before_sign_in_probe(monkeypatch, live_config):
-    path = live_config / "demo.local.yaml"
-    path.write_text(path.read_text().replace("sandbox: false", "sandbox: true")
-                    .replace("allow_live_write: false", "allow_live_write: true"))
-    monkeypatch.setattr(lab0, "_ignored", lambda *args: True)
-    monkeypatch.setattr(lab0, "_profile", lambda *args: pytest.fail("must not inspect sign-in"))
-    outcome = lab0.fabric_checks(live_config, CAPACITY)
-    assert outcome[0].status == "BLOCKED"
-    assert all(check.status == "NOT_CHECKED" for check in outcome[1:])
+    if status in ("absent", "wrong-azure-tenant"):
+        assert checks["fabric-cli-session"] == "NOT_CHECKED"
+        assert all(args[0] != "fab" for args in calls)
+    if status == "verified":
+        assert checks["entra-session"] == checks["fabric-cli-session"] == "PASS"
+        assert [args[0] for args in calls] == ["az", "fab"]
+    serialized = json.dumps(report)
+    assert all(value not in serialized for value in (TENANT, OTHER_TENANT, "FABRIC_AUTH_TOKEN", "raw diagnostic"))
 
 
 def test_report_never_follows_a_symlink_to_another_directory(tmp_path):
@@ -114,45 +103,23 @@ def test_report_never_follows_a_symlink_to_another_directory(tmp_path):
     assert not list(alternate.iterdir())
 
 
-def test_fabric_cannot_start_from_an_unreviewed_revision(monkeypatch, tmp_path):
+def test_sign_in_report_requires_valid_tenant_before_probing(monkeypatch, tmp_path):
     monkeypatch.setattr(lab0, "ROOT", tmp_path)
+    monkeypatch.setattr(lab0.sys, "prefix", str(tmp_path / ".venv"))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(lab0, "build_report", lambda *args, **kwargs: pytest.fail("must not run preflight"))
 
     with pytest.raises(SystemExit) as error:
-        lab0.main(["--fabric", "--capacity-id", CAPACITY])
+        lab0.main(["--tenant", "not-a-uuid"])
     assert error.value.code == 2
 
 
-def test_assignment_preflight_needs_no_capacity_or_run_input(monkeypatch, live_config):
-    from workshop import assignment
-
-    calls = []
-
-    def run(root, args, **kwargs):
-        calls.append(args)
-        if args[0] == "git":
-            return subprocess.CompletedProcess(args, 0, "", "")
-        if args[0] == "az":
-            return subprocess.CompletedProcess(args, 0, TENANT, "")
-        assert "--run" not in args and "--capacity-id" not in args
-        return subprocess.CompletedProcess(
-            args, 0, json.dumps({
-                "workspace": "Workshop sandbox", "capacity_assignment": "Verified", "run": "team01", "mutations": 0,
-            }), "",
-        )
-
-    (live_config / assignment.ASSIGNMENT_FILE).touch()
-    monkeypatch.setattr(assignment, "load_assignment", lambda *args, **kwargs: assignment.Assignment(
-        REVISION, "team01", CAPACITY, TENANT, WORKSPACE, "a" * 64,
-    ))
-    monkeypatch.setattr(assignment.Assignment, "scaffold", lambda *args: {})
-    monkeypatch.setattr(lab0, "_run", run)
-    monkeypatch.setattr(lab0, "_profile", lambda root, tenant: root)
-
-    checks = lab0.fabric_checks(live_config, "")
-    assert all(check.status == "PASS" for check in checks)
-    assert calls and CAPACITY not in repr(calls)
+def test_missing_cli_blocks_before_probing_sessions(monkeypatch, tmp_path):
+    monkeypatch.setattr(lab0, "_local_checks", lambda *args: [lab0.Check("live-tools", "BLOCKED", "Missing fab.")])
+    monkeypatch.setattr(lab0, "sign_in_checks", lambda *args: pytest.fail("must not probe missing CLI"))
+    report = lab0.build_report(tmp_path, revision=None, tenant=TENANT)
+    assert report["result"] == "SETUP_BLOCKED"
+    assert all(check["status"] == "NOT_CHECKED" for check in report["checks"] if check["id"] in lab0.SIGN_IN_CHECKS)
 
 
 def test_sanitized_report_is_replaced_and_remains_private(monkeypatch, tmp_path):

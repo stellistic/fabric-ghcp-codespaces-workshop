@@ -16,8 +16,8 @@ description: Use during the workshop to investigate synthetic manufacturing extr
 3. Before live work, use [the assigned live runner](../../../docs/rehearsal.md)
    from the same Codespace command tool. Run `make fabric.rehearsal STEP=workspace`
    without a scope override. Sign-in and approvals belong to the operator.
-   Do not read credentials or invoke a login from Chat. Without the assignment,
-   use the offline path rather than inventing resource identifiers.
+   Do not read credentials or invoke a login from Chat. Without a verified live
+   assignment, mark the workshop blocked and refer the learner to the organizer.
 4. Plan the 13 committed plant CSV inputs and Bronze -> Silver -> Silver dimensions
    -> Gold notebooks. Use the repo's named targets; do not invent a target or
    substitute a manual cloud command. Before each approved write, verify exact
@@ -41,8 +41,9 @@ description: Use during the workshop to investigate synthetic manufacturing extr
    before proposing another write, and for reporting use the
    [Power BI reconciliation skill](../power-bi-reconciliation/SKILL.md).
 
-For offline requests, use `make dict.validate`, `make curate` and
-`make source.months` after plan review. Keep local outputs distinct from Fabric.
+For closeout, use `STEP=status` and the read-only verification commands in the
+runner guide. Separate the source-file analysis from what actually ran in
+Fabric. Don't treat local regression checks as workshop completion.
 
 Use Microsoft Learn MCP only for public product questions. Avoid including
 workspace or tenant details, staff identities, customer data or metadata in MCP

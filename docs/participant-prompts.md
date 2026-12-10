@@ -1,17 +1,20 @@
 [Workshop home](../README.md) | [Lab 0: prerequisites](../labs/00-prerequisites/README.md)
 
-# What to ask Copilot Chat
+# Golden prompts for Copilot Chat
 
 Paste **one box at a time** into **Copilot → Agent** in the browser Codespace.
-Use the instructions in the lab to check the answer before continuing. These
-are sample requests you can copy as written or put in your own words. You
-don't need to add IDs, commands, or approval hashes to the prose.
+Use the instructions in the lab to check the answer before continuing. Copy
+these prompts as written or adapt the goal, the evidence you want to see,
+and what must not change. You don't need to add IDs, commands, or approval
+hashes to the prose.
 
-For live work, your organizer supplies the private assignment files once.
+Before live work in Lab 1, use the approved assignment files for your
+organization's Fabric sandbox. Lab 0 does not require these files.
 Expand each tool request. Check the target, what the command does, and (where
 applicable) that its approval value matches the plan you reviewed. Approve only
-that action with **Allow Once** if prompted. Your tool permission is not
-permission to change Fabric. Do not paste configuration, credentials or logs
+that action with **Allow Once** if prompted. This button permits a tool call;
+it does not replace your explicit approval of the Fabric action. Do not paste
+configuration, credentials or logs
 into Chat or attach them to a public documentation query. If the assigned
 target or earlier evidence cannot be verified, stop rather than guessing.
 
@@ -25,6 +28,19 @@ format. Don't include anything about my workspace or account in that query.
 This is just a setup check; don't sign in or contact my Fabric workspace.
 ```
 
+### Confirm one reviewed action
+
+Use this reply when Chat has shown a plan and is waiting for your decision.
+If the proposed command then asks for tool permission, review it and choose
+**Allow Once** only if it matches. If it differs, skip it and ask for a new plan.
+
+```text
+I've reviewed the target and the plan you just showed me. Go ahead with
+that single action on my assigned workshop run. If anything has changed
+since I reviewed it, stop and show me what changed before doing anything.
+Don't move on to the next step yet.
+```
+
 ## 1. Investigate the extracts
 
 ```text
@@ -36,32 +52,14 @@ workshop's discovery check and show me the evidence. Please don't change the
 source files or contact Fabric.
 ```
 
-## 2. Curate the data and model it
-
-### Offline curation plan
+### Check Fabric access
 
 ```text
-Using what we found, how would you turn these files into data I could trust
-for monthly reporting? Tell me what you would keep, clean, quarantine or
-join, and how we'd know it worked. Show me which local outputs would change.
-Please wait for my review and don't contact Fabric.
-```
-
-### Run offline curation
-
-```text
-I'd like to try the local curation plan we just reviewed. Use the workshop's
-offline checks, and tell me what got quarantined, which key checks passed
-and whether the monthly source totals match. Leave the source files untouched.
-```
-
-### 2A. Live preflight
-
-```text
-I've signed in privately and set up my workshop assignment. Can you check
-from this Chat that the intended Fabric workspace and capacity assignment
-are reachable? Use the workshop's read-only check, show what passed, and
-stop without creating or changing anything.
+I've signed in privately and set up the workshop assignment for our Fabric
+sandbox. Before we create anything, can you check from this Chat that the
+intended workspace is reachable and on the assigned capacity? Use the
+workshop's read-only check, tell me what passed, and stop without changing
+anything.
 ```
 
 ### Create the Lakehouse
@@ -79,6 +77,8 @@ Show me the upload plan for the workshop CSVs in my new Lakehouse. Once I've
 approved the upload, copy only the synthetic inputs and check that all 13
 arrived unchanged. Stop before running a notebook.
 ```
+
+## 2. Curate the data and model it
 
 ### Bronze notebook
 
@@ -135,32 +135,6 @@ source totals month by month. Stop if anything doesn't match.
 
 ## 3. Diagnose and repair the monthly report
 
-### Reproduce the offline problem
-
-```text
-Let's see what a broken Date relationship looks like. Use only a local
-synthetic copy and show me which files you'd change before creating it.
-After I approve, reproduce the repeated monthly totals and explain why a
-correct grand total doesn't rule out a problem. Don't contact Fabric.
-```
-
-### Review the offline repair
-
-```text
-What is the smallest change that would fix the repeated months in the local
-copy? Compare the model and source evidence first. Show me the exact change,
-how we could undo it, and how we'll check it. Don't apply it yet.
-```
-
-### Verify the offline repair
-
-```text
-Apply the local repair I just reviewed, after I confirm the proposed tool
-action. Check the monthly numbers again against the independent source
-totals. Leave the original data alone and label the result as an offline
-simulation, not live DAX.
-```
-
 ### Plan the live Date fault
 
 ```text
@@ -208,13 +182,31 @@ check? Don't create items, replay a notebook, or change the model while
 recovering the status.
 ```
 
+### Verify an existing notebook run
+
+```text
+The notebook says it completed, but I haven't seen its data checks. Can
+you read the evidence for the run we already started and tell me whether
+the results match? Don't run the notebook again. If the evidence is missing,
+show me where to check the existing job in Fabric and stop there.
+```
+
+### Verify an existing report
+
+```text
+Copilot may have saved the report before the check failed. Can you verify
+the report that this run already created and confirm it points to my restored
+model? Give me its link if verified. Don't create or change any report.
+```
+
 ## Close out
 
 ```text
-Help me check that I'm done. Tell me which steps ran offline, which ran in
-Fabric, and what I still need to verify myself. For any live work, check that
-my jobs ended and the model is healthy. Tell me what I should close or stop.
-Don't delete anything or change shared capacity.
+Help me check that I'm done. Summarize what you actually changed in my
+Fabric workspace and what the checks proved. Tell me what I still need to
+verify in Power BI. Check that my jobs ended and the model is healthy, and
+tell me what I should close or stop. Don't delete anything or change shared
+capacity.
 ```
 
 ## Fabric terms

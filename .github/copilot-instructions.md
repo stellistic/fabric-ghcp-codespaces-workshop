@@ -18,4 +18,5 @@ alter tenant settings, or create/resize capacity. Distinguish GitHub Copilot fro
 optional Fabric-native Copilot and AI Functions.
 
 Report evidence and SME questions separately from hypotheses. Run `make gates`.
-Clearly label completed offline work, pending live acceptance and human approval.
+Distinguish local evidence from successful Fabric operations. If live access
+or approval is missing, mark the workshop blocked; don't simulate completion.

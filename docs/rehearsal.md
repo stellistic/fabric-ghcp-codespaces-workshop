@@ -8,46 +8,36 @@ Lakehouse, four notebooks, Direct Lake model and report in an **existing,
 explicitly approved** sandbox. It never adopts a participant's existing item.
 For a pre-staged terminal variant, use [the existing adapter](live-fabric.md).
 
-## Organizer setup and private sign-in
+## Organizer setup for the live labs
 
-1. Review the branch and verify Workspace Trust and the Copilot Agent tools from
-   [browser setup](codespaces.md). Run the offline prompt before any live login.
-2. Provide these three files once through an approved private channel. The
-   learner uploads them to the Codespace checkout root, never to Git or Chat.
+1. Send the reviewed branch and exact Git revision. Have learners complete
+   [Lab 0](../labs/00-prerequisites/README.md) using their own approved
+   Microsoft Entra account. That check needs only the learner's tenant ID
+   and does not read any of the live exercise files below.
+2. With the learner's Fabric owner, identify an existing isolated workspace
+   on active capacity in **the learner's Fabric environment**. Confirm the
+   license and action-specific minimum access. Supply the two assignment
+   files for Lab 1 and the reviewed report export for Lab 3 through an
+   approved private channel. The learner uploads them to the Codespace
+   checkout root when each lab calls for them, never to Git or Chat.
 
    | Private file | Organizer preparation |
    | --- | --- |
-   | `demo.local.yaml` | Copy [the offline defaults](../demo.yaml). Set the approved tenant and exact workspace UUID and name, `approved_data: synthetic-only` and `allow_live_read: true`. Leave both item IDs null; leave `sandbox` and `allow_live_write` false for Lab 0. |
+   | `demo.local.yaml` | Copy [the default configuration](../demo.yaml). Set the approved tenant and exact workspace UUID and name, `approved_data: synthetic-only` and `allow_live_read: true`. Leave both item IDs null and keep `sandbox` and `allow_live_write` false for the Lab 1 workspace check. |
    | `workshop.local.yaml` | Fill [the assignment template](../templates/workshop-assignment.yaml) with the full reviewed commit, a unique lowercase run slug per learner/pair, and the same tenant/workspace plus the exact capacity UUID. Record the SHA-256 of the supplied report file **as bytes**. |
-   | `workshop-report.local.json` | Supply the approved native template export described below. Keep its exact bytes. Give the learner a separate permission-checked test report link for Lab 0 Viewing. |
+   | `workshop-report.local.json` | Review and hash the native template export described below before issuing the assignment. Supply the exact file for report planning in Lab 3. |
 
-   Confirm the assigned capacity is active and the identity may use the
-   approved sign-in route. Share the branch and exact Git revision. The
-   assignment is pinned after a successful read-only workspace check. Don't
-   switch it in place once the run has started. Do not copy credentials,
+   The assignment is pinned after a successful read-only workspace check.
+   Don't switch it in place once the run has started. Do not put credentials,
    earlier run state, or a cache into the files.
-3. **Operator only:** if the identity owner has specifically approved this
-   workshop's temporary volatile profile, run the command below in a private
-   Codespace terminal outside Chat. Enter the displayed code only in the
-   official browser flow; complete MFA yourself. No screenshot at this step.
-   The wrapper isolates Azure and Fabric settings under an owner-only tmpfs
-   directory, rejects active swap, and never reuses a prior profile. The cache
-   is plaintext in RAM, not encrypted storage.
-
-   ```bash
-   uv run --frozen --no-sync python -m workshop.chat_auth login --approve-volatile-cache
-   ```
-
-4. From the **Chat panel**, approve the read-only workspace check below each
-   time the Codespace starts or sign-in changes. It verifies the actual runner's
-   Fabric identity, workspace and capacity assignment. Failure blocks writes.
-   It does not prove capacity health; the operator checks that separately.
-   Only authorize writes with `sandbox: true`, `allow_live_write: true`, and
-   separate per-stage approval.
-5. Arrange a browser access check with a test report before Lab 3. Have the
-   identity/capacity owner confirm participant entitlement, the narrow workspace
-   role, and expected active capacity. Prepare and review the native scaffold
-   before the session. Participants should not have to create it or find IDs.
+3. Keep the same Codespace and tenant from Lab 0. The guarded runner can
+   use that sign-in but still requires the separate live assignment.
+   In Lab 1, check the exact workspace and capacity assignment from
+   **Copilot → Agent** before enabling writes. It does not prove capacity
+   health; the Fabric owner checks that separately. Only authorize writes
+   with `sandbox: true`, `allow_live_write: true` and separate per-stage
+   approval. Lab 3 verifies browser access with the report the learner
+   publishes, not a separate test report.
 
 ## Commands Copilot invokes
 
@@ -87,12 +77,14 @@ established item IDs**. A restart is not a clean slate.
 1. If Codespaces stopped, use GitHub's normal reconnect controls. Confirm the
    reviewed checkout and the **Copilot → Agent** target before resuming. If the
    original chat is unavailable, use a new chat on the same Codespace **only if**
-   that target is still available. If it isn't, stop live work and use the
-   offline or facilitator-led fallback; do not switch to **Cloud**.
+   that target is still available. If it isn't, stop and report the workshop
+   run as blocked; do not switch to **Cloud**.
 2. Check the sign-in. A stop can clear the temporary RAM profile even though
-   `demo.local.yaml` and `.state/` survived. Repeat the approved private sign-in
-   only if needed, then run `STEP=workspace` from Chat again. Do not assume
-   `capacity_assignment: Verified` means the capacity is active.
+   `demo.local.yaml` and `.state/` survived. Repeat
+   [Lab 0's private sign-in](../labs/00-prerequisites/README.md#3-verify-azure-cli-and-fabric-cli-sign-in)
+   for the same tenant only if needed. Then run `STEP=workspace` from Chat
+   again. Do not assume `capacity_assignment: Verified` means the capacity
+   is active.
 3. Paste the [resume prompt](participant-prompts.md#resume-after-an-interruption).
    `STEP=status` summarizes the saved checkpoints; it does not turn a saved
    receipt into a current service result. Preserve `.state/live/` and
@@ -105,8 +97,8 @@ established item IDs**. A restart is not a clean slate.
    and its run-bound verification summary; it doesn't submit a new job.
    If the summary is missing or disagrees, open **Monitor** in Fabric, find
    that notebook and exact recorded run, and inspect its completed output.
-   The runner does not adopt manual evidence as an automated pass: preserve
-   it for the organizer and continue offline if the unattended read is blocked.
+   The runner does not adopt manual evidence as an automated pass. Preserve
+   it for the organizer and stop at this checkpoint if the read is blocked.
    If the model is faulted, restore and verify it before any report action.
 
 If publication was accepted but the runner could not finish readback, use
@@ -168,6 +160,8 @@ same Codespace, using the original tenant configuration:
 uv run --frozen python -m workshop.chat_auth clear
 ```
 
-Then stop the exact Codespace in GitHub. Stopping does not cancel Fabric
-jobs. Leave prior runs and shared capacity alone. Record unsupported
+Open [GitHub Codespaces](https://github.com/codespaces), find your workshop
+Codespace by name, and choose **… → Stop codespace**. Confirm that GitHub shows
+the instance as stopped. Do not select **Delete**. Stopping does not cancel
+Fabric jobs. Leave prior runs and shared capacity alone. Record unsupported
 policy or auth requirements separately from technical problems.

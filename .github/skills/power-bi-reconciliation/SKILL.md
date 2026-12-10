@@ -6,16 +6,10 @@ description: Use for the monthly Actual Units regression, bounded Date-relations
 # Power BI reconciliation and publication
 
 - Follow the [agent contract](../../../AGENTS.md) and [reporting lab](../../../labs/03-reporting/README.md).
-  `make report.check` without actual DAX results is a local simulator. For live
-  evidence compare [independent SQL](../../../queries/monthly-source.sql) and
+  Compare [independent SQL](../../../queries/monthly-source.sql) and real
   [monthly DAX](../../../queries/monthly.dax) over the approved synthetic data.
   Check each of 30 months, coverage and integer totals, not just the grand total.
   Retain blank months as evidence; do not discard them to pass a check.
-- Offline sequence: review the scope, use `make report.fault` and
-  `make report.check` (expect failure), then `make report.plan`. Show the
-  exact saved plan digest and wait for review. Apply only that digest with
-  `make report.repair` and `APPROVE_PLAN`, then check again. Do not treat
-  offline simulation as live DAX.
 - Compare grain, duplicate joins, date coverage, measure filter context and
   relationship activity. Propose only the production-to-Date edge change on the
   run-owned synthetic model. Record the original definition and scope, prove the
