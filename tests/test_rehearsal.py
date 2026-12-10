@@ -122,6 +122,22 @@ def test_refresh_ignores_unrelated_completed_requests(rehearsal, cli):
     assert receipt["phase"] == "completed" and receipt["request_id"] == OPERATION
     assert sum("post" in call for call in cli.calls) == 1
     assert all("-A" in call and "powerbi" in call for call in cli.calls)
+    target = f"groups/{WORKSPACE}/datasets/{ITEM}"
+    assert [call[2] for call in cli.calls] == [
+        f"{target}/refreshes", f"{target}/refreshes?$top=25", f"{target}/refreshes?$top=25",
+    ]
+
+
+def test_dax_uses_relative_model_route_in_powerbi_audience(rehearsal, cli):
+    rehearsal.deadline = live.time.monotonic() + 30
+    payload = {"results": [{"tables": [{"rows": [{"[Units]": 250509}]}]}]}
+    cli.replies = [response(payload)]
+
+    assert rehearsal._query(ITEM, 'EVALUATE ROW("Units", 250509)') == payload
+    assert cli.calls[0][:8] == [
+        "fab", "api", f"groups/{WORKSPACE}/datasets/{ITEM}/executeQueries",
+        "-A", "powerbi", "-X", "post", "--show_headers",
+    ]
 
 
 def test_onelake_put_binds_uuid_and_refuses_overwrite_or_redirect(rehearsal, monkeypatch):

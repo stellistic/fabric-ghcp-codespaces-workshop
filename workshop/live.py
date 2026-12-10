@@ -206,7 +206,8 @@ class LiveAdapter:
         if method not in ("get", "post"):
             raise LiveError("unsupported internal route")
         if model_id is not None:
-            target = f"https://api.powerbi.com/v1.0/myorg/groups/{self.workspace}/datasets/{_uuid(model_id)}"
+            # `fab api -A powerbi` supplies the service origin and API prefix.
+            target = f"groups/{self.workspace}/datasets/{_uuid(model_id)}"
             if (method, route) not in (
                 ("post", "executeQueries"), ("post", "refreshes"), ("get", "refreshes?$top=25"),
             ):
