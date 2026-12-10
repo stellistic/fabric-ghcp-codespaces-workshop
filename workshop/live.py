@@ -640,7 +640,7 @@ class LiveAdapter:
             lakehouse_parameter: {"type": "string", "value": self.config.fabric.lakehouse_id},
             "sandbox": {"type": "bool", "value": True},
             "approval": {"type": "string", "value": self.workspace},
-            "batch_id": {"type": "string", "value": f"ghcp_{expected['participant']}_{expected['sha256'][:12]}"},
+            "batch_id": {"type": "string", "value": self._batch_id(expected)},
         }
         state["phase"] = "run-submitting"
         self._write(self._state_path(expected), state)
@@ -666,6 +666,10 @@ class LiveAdapter:
             if result["status"] not in ("NotStarted", "InProgress"):
                 raise LiveError("notebook job did not complete successfully; inspect saved results and Fabric run UI")
         raise LiveError("job polling timeout; remote job may still be running; use get-results")
+
+    @staticmethod
+    def _batch_id(expected: dict) -> str:
+        return f"ghcp_{expected['participant']}_{expected['sha256'][:12]}"
 
     def execute(self, action: str, *, notebook: str | None = None, participant: str | None = None,
                 approval: str | None = None) -> dict:

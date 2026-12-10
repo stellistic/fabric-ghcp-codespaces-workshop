@@ -91,7 +91,8 @@ def _blocked(checks: list[Check], step: str, detail: str) -> list[Check]:
     return checks
 
 
-def fabric_checks(root: Path, capacity: str) -> list[Check]:
+def fabric_checks(root: Path, capacity: str, revision: str | None = None) -> list[Check]:
+    from workshop.assignment import ASSIGNMENT_FILE, load_assignment
     from workshop.chat_auth import profile_environment
     from workshop.config import load_config
     from workshop.live import LiveError, _uuid
@@ -99,22 +100,30 @@ def fabric_checks(root: Path, capacity: str) -> list[Check]:
     config = root / "demo.local.yaml"
     checks: list[Check] = []
     try:
-        _uuid(capacity)
         if config.is_symlink() or not config.is_file() or not _ignored(root, "demo.local.yaml"):
             raise ValueError("local configuration is not safe")
         cfg = load_config(config)
         tenant = _uuid(cfg.fabric.tenant_id)
         _uuid(cfg.fabric.workspace_id)
+        local = root / ASSIGNMENT_FILE
+        assignment = (load_assignment(root, config, cfg, capacity=capacity)
+                      if local.exists() or local.is_symlink() else None)
+        if assignment is None:
+            _uuid(capacity)
+        elif revision is not None and not assignment.revision.startswith(revision):
+            raise ValueError("requested revision differs from the assignment")
+        if assignment is not None:
+            assignment.scaffold(root)
         if (not cfg.security.allow_live_read or cfg.security.allow_live_write or cfg.fabric.sandbox
                 or cfg.security.approved_data != "synthetic-only"
                 or cfg.fabric.lakehouse_id is not None or cfg.fabric.model_id is not None):
             raise ValueError("prerequisite config must be read-only")
     except (OSError, ValueError, LiveError, TypeError):
         return _blocked(checks, "fabric-config", (
-            "Provide the ignored read-only demo.local.yaml and the exact capacity ID from the facilitator. "
+            "Use the reviewed checkout and complete ignored setup pack from the facilitator. "
             "Keep sandbox and live writes false; leave Lakehouse and model IDs null."
         ))
-    checks.append(Check("fabric-config", "PASS", "Read-only synthetic target configuration is valid and ignored."))
+    checks.append(Check("fabric-config", "PASS", "Read-only synthetic configuration and any assignment verified."))
     try:
         profile = _profile(root, tenant)
     except FileNotFoundError:
@@ -131,9 +140,9 @@ def fabric_checks(root: Path, capacity: str) -> list[Check]:
     if identity.stdout.strip().lower() != tenant:
         return _blocked(checks, "entra-session", "The Azure CLI account is not in the facilitator-approved tenant.")
     checks.append(Check("entra-session", "PASS", "Azure CLI sees an account for the configured tenant."))
+    target_args = [] if assignment else ["--run", "lab0check", "--capacity-id", capacity]
     result = _run(root, [
-        sys.executable, "-m", "workshop.chat_auth", "run", "rehearsal",
-        "--run", "lab0check", "--capacity-id", capacity, "--timeout", "25", "workspace",
+        sys.executable, "-m", "workshop.chat_auth", "run", "rehearsal", *target_args, "--timeout", "25", "workspace",
     ])
     if result is None or result.returncode:
         detail = result.stderr if result is not None else ""
@@ -154,7 +163,7 @@ def fabric_checks(root: Path, capacity: str) -> list[Check]:
         receipt = json.loads(result.stdout)
         verified = receipt == {
             "workspace": cfg.fabric.workspace_name, "capacity_assignment": "Verified",
-            "run": "lab0check", "mutations": 0,
+            "run": assignment.run if assignment else "lab0check", "mutations": 0,
         } and type(receipt["mutations"]) is int
     except ValueError:
         verified = False
@@ -170,7 +179,11 @@ def build_report(root: Path, *, fabric: bool, revision: str | None, capacity: st
     checks = _local_checks(root, revision)
     offline = all(check.status != "BLOCKED" for check in checks if check.id != "live-tools")
     if fabric and offline and all(check.status != "BLOCKED" for check in checks):
-        checks.extend(fabric_checks(root, capacity))
+        live_checks = fabric_checks(root, capacity, revision)
+        if revision is None and live_checks[0].status == "PASS":
+            checks = [Check("revision", "PASS", "Checkout matches the organizer's assigned revision.")
+                      if check.id == "revision" else check for check in checks]
+        checks.extend(live_checks)
     else:
         checks.extend(Check(name, "NOT_CHECKED", "Run the opt-in Fabric check after setup and private sign-in.")
                       for name in FABRIC_CHECKS)
@@ -209,15 +222,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected-revision", help="reviewed commit SHA or 7+ character prefix")
     parser.add_argument("--fabric", action="store_true", help="read the approved sandbox; does not sign in or write")
-    parser.add_argument("--capacity-id", help="facilitator-approved capacity UUID; required with --fabric")
+    parser.add_argument("--capacity-id", help="facilitator-approved capacity UUID for legacy explicit setup")
     args = parser.parse_args(argv)
-    if args.fabric != bool(args.capacity_id):
-        parser.error("--fabric and --capacity-id must be supplied together")
+    if args.capacity_id and not args.fabric:
+        parser.error("--capacity-id requires --fabric")
     revision = args.expected_revision.lower() if args.expected_revision else None
     if revision is not None and not re.fullmatch(r"[0-9a-f]{7,40}", revision):
         parser.error("expected revision must be 7–40 hexadecimal characters")
-    if args.fabric and revision is None:
-        parser.error("--expected-revision is required for the Fabric check")
+    if args.capacity_id and revision is None:
+        parser.error("--expected-revision is required with an explicit capacity ID")
     if Path.cwd().resolve() != ROOT:
         print("Lab 0: run from the workshop checkout root.", file=sys.stderr)
         return 2

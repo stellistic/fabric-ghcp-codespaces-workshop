@@ -2,12 +2,14 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from json import dumps
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
 RUN_STARTED = datetime.now(UTC)
 RUN_OUTPUTS = {}
+RUN_CHECKS = {}
 SYNTHETIC_TABLES = {
     "02_bronze_ingest": {
         f"bronze.{name}" for name in (
@@ -99,3 +101,15 @@ def emit_run_metadata():
     """)
     audit.write.mode("append").format("delta").saveAsTable("workshop._pipeline_runs")
     print(f"Recorded successful run {batch_id}; stop the Spark session when finished.")
+
+
+def emit_verification(fs, workspace_id: str, lakehouse_id: str):
+    require_sandbox()
+    folder = "Files/workshop/verification"
+    fs.mkdirs(folder)
+    evidence = {
+        "version": 1, "workspace_id": workspace_id, "lakehouse_id": lakehouse_id,
+        "batch_id": batch_id, "notebook": NOTEBOOK_NAME, "tables": RUN_OUTPUTS, "checks": RUN_CHECKS,
+    }
+    if not fs.put(f"{folder}/{batch_id}.json", dumps(evidence, sort_keys=True), False):
+        raise ValueError("Could not save immutable evidence for this batch; do not rerun it blindly")

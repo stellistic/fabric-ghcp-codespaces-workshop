@@ -37,7 +37,7 @@ participants.
 | Network | Network owner validates required GitHub/npm/PyPI/Fabric/Power BI endpoints, proxies/private links and browser sign-in without bypassing policy | Pending |
 | Product access | Organizer confirms GitHub Copilot Chat and Agent entitlement, Codespaces policy/budget, Fabric and Power BI licensing | Pending |
 | Sandbox | Platform owner selects existing capacity and isolated workspace/lakehouse/model per pair/person; no shared overwrite target | Pending |
-| One-user POC | Facilitator completes browser onboarding, metadata preflight, notebook round trip and source-to-live-DAX monthly comparison | Pending |
+| One-user POC | Complete the browser path including model, fault/restore, report and Viewing without building through a facilitator terminal | Original synthetic run passed; confirm the current self-guided revision |
 | Group rehearsal | Platform owner measures launch/runtime/throttling at intended attendance and records safe parallelism | Pending |
 | Real domain/report | Data owner supplies approved metadata and source reconciliation; SME agrees grain, measures, month/calendar and filters | Pending |
 
@@ -64,10 +64,10 @@ local mock test**.
   planned browser and network, then return only the sanitized JSON and manual
   status for Workspace Trust, Copilot Agent, and Power BI Viewing.
 - For the live lane, assign an isolated synthetic target and unique run slug.
-  Supply the ignored read-only config, expected capacity ID and approved
-  Power BI test report through an authorized channel. Confirm the tenant
-  permits the browser sign-in route and pre-stage the reviewed PBIR scaffold
-  privately. Use the [rehearsal reference](../rehearsal.md) for setup.
+  Supply the [private assignment pack](../rehearsal.md#organizer-setup-and-private-sign-in)
+  and permission-checked Power BI test report link through an authorized
+  channel. Confirm the browser sign-in route is approved for the learner's
+  tenant and device. Keep new runs separate from the pre-staged fallback.
 - Treat `LIVE_READ_CHECKS_PASSED` as read access only. Confirm Contributor or
   the action-specific minimum permissions, license and capacity health
   separately. Route missing Copilot seat/trust to GitHub administrators,

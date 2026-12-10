@@ -124,6 +124,37 @@ def test_fabric_cannot_start_from_an_unreviewed_revision(monkeypatch, tmp_path):
     assert error.value.code == 2
 
 
+def test_assignment_preflight_needs_no_capacity_or_run_input(monkeypatch, live_config):
+    from workshop import assignment
+
+    calls = []
+
+    def run(root, args, **kwargs):
+        calls.append(args)
+        if args[0] == "git":
+            return subprocess.CompletedProcess(args, 0, "", "")
+        if args[0] == "az":
+            return subprocess.CompletedProcess(args, 0, TENANT, "")
+        assert "--run" not in args and "--capacity-id" not in args
+        return subprocess.CompletedProcess(
+            args, 0, json.dumps({
+                "workspace": "Workshop sandbox", "capacity_assignment": "Verified", "run": "team01", "mutations": 0,
+            }), "",
+        )
+
+    (live_config / assignment.ASSIGNMENT_FILE).touch()
+    monkeypatch.setattr(assignment, "load_assignment", lambda *args, **kwargs: assignment.Assignment(
+        REVISION, "team01", CAPACITY, TENANT, WORKSPACE, "a" * 64,
+    ))
+    monkeypatch.setattr(assignment.Assignment, "scaffold", lambda *args: {})
+    monkeypatch.setattr(lab0, "_run", run)
+    monkeypatch.setattr(lab0, "_profile", lambda root, tenant: root)
+
+    checks = lab0.fabric_checks(live_config, "")
+    assert all(check.status == "PASS" for check in checks)
+    assert calls and CAPACITY not in repr(calls)
+
+
 def test_sanitized_report_is_replaced_and_remains_private(monkeypatch, tmp_path):
     monkeypatch.setattr(lab0, "_ignored", lambda root, relative: relative == "results/prerequisites.json")
     report = {"result": "SETUP_BLOCKED"}

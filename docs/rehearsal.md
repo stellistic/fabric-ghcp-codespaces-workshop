@@ -12,12 +12,20 @@ For a pre-staged terminal variant, use [the existing adapter](live-fabric.md).
 
 1. Review the branch and verify Workspace Trust and the Copilot Agent tools from
    [browser setup](codespaces.md). Run the offline prompt before any live login.
-2. Prepare an ignored `demo.local.yaml` using the exact approved synthetic
-   tenant, workspace UUID and workspace name. Set `approved_data: synthetic-only`
-   and `allow_live_read: true`; leave both `lakehouse_id` and `model_id` null.
-   The organizer separately verifies the existing capacity is active and
-   supplies its exact ID and a new lowercase run slug (for example `team01`).
-   Do not paste the configuration, private run state, or logs into Chat or a PR.
+2. Provide these three files once through an approved private channel. The
+   learner uploads them to the Codespace checkout root, never to Git or Chat.
+
+   | Private file | Organizer preparation |
+   | --- | --- |
+   | `demo.local.yaml` | Copy [the offline defaults](../demo.yaml). Set the approved tenant and exact workspace UUID and name, `approved_data: synthetic-only` and `allow_live_read: true`. Leave both item IDs null; leave `sandbox` and `allow_live_write` false for Lab 0. |
+   | `workshop.local.yaml` | Fill [the assignment template](../templates/workshop-assignment.yaml) with the full reviewed commit, a unique lowercase run slug per learner/pair, and the same tenant/workspace plus the exact capacity UUID. Record the SHA-256 of the supplied report file **as bytes**. |
+   | `workshop-report.local.json` | Supply the approved native template export described below. Keep its exact bytes. Give the learner a separate permission-checked test report link for Lab 0 Viewing. |
+
+   Confirm the assigned capacity is active and the identity may use the
+   approved sign-in route. Share the branch and exact Git revision. The
+   assignment is pinned after a successful read-only workspace check. Don't
+   switch it in place once the run has started. Do not copy credentials,
+   earlier run state, or a cache into the files.
 3. **Operator only:** if the identity owner has specifically approved this
    workshop's temporary volatile profile, run the command below in a private
    Codespace terminal outside Chat. Enter the displayed code only in the
@@ -43,24 +51,29 @@ For a pre-staged terminal variant, use [the existing adapter](live-fabric.md).
 
 ## Commands Copilot invokes
 
-Use the same run and capacity values throughout. These examples contain
-placeholders, not commands to copy without review. Give the exact workspace
-approval to the command, not to a documentation MCP server.
+The participant prompts don't need IDs, command flags, or hashes. The runner
+loads and verifies the local assignment. These read-only commands are what
+Chat runs after the learner requests setup or status:
 
 ```bash
-make fabric.rehearsal RUN=RUN_SLUG CAPACITY=EXACT_CAPACITY_UUID STEP=workspace
-make fabric.rehearsal RUN=RUN_SLUG CAPACITY=EXACT_CAPACITY_UUID STEP=status
+make fabric.rehearsal STEP=workspace
+make fabric.rehearsal STEP=status
 ```
 
-For every write, add `APPROVE_WORKSPACE=EXACT_WORKSPACE_UUID`. For hash-reviewed
-writes also add `APPROVE_PLAN=EXACT_REVIEWED_SHA256`.
+For every write, the **proposed tool command** still needs
+`APPROVE_WORKSPACE=EXACT_WORKSPACE_UUID`. For hash-reviewed writes also include
+`APPROVE_PLAN=EXACT_REVIEWED_SHA256`. Inspect the exact target and plan hash
+before approving. Never derive consent from the assignment, user-configured
+tool permission, or a stored receipt. The original advanced runner that uses
+explicit `RUN` and `CAPACITY` remains available; those flags may not override
+an assignment in the same checkout.
 
 | Order | `STEP` | Tool evidence and approval |
 | --- | --- | --- |
 | 1 | `workspace` | Read-only target check, no Fabric writes. |
 | 2 | `lakehouse` | New schema-enabled run Lakehouse, after checking the name does not exist. |
 | 3 | `stage` | Upload only absent files and byte-verify all 13; abort on a mismatch. |
-| 4 | `notebooks` | Approve one at a time: `NOTEBOOK=bronze`, `silver`, `silver-dims`, `gold`. The runner publishes then runs each, and records the completed job. Inspect the job's verification cell output for the expected row counts, 26 quarantines and 18 key checks. |
+| 4 | `notebooks` | Approve one at a time: `NOTEBOOK=bronze`, `silver`, `silver-dims`, `gold`. The runner records the job and reads its guarded notebook verification summary. Check the actual counts, quarantine and key results; `Completed` alone is not data verification. |
 | 5 | `model` | Exact 12 Gold tables of that Lakehouse, with no cross-workspace source. |
 | 6 | `plan-model` then `configure` | Inspect the ignored model plan, review the relationships and measures, and approve its exact hash. The runner configures, refreshes and verifies the 30-month DAX result against independent raw-source SQL. |
 | 7 | `plan-fault` then `fault` | Review the one-edge diff, healthy backup and restoration before approving the hash. The command captures the failing DAX, automatically restores on a known terminal change, and checks DAX again. |
@@ -80,17 +93,27 @@ established item IDs**. A restart is not a clean slate.
    `demo.local.yaml` and `.state/` survived. Repeat the approved private sign-in
    only if needed, then run `STEP=workspace` from Chat again. Do not assume
    `capacity_assignment: Verified` means the capacity is active.
-3. Run `STEP=status` in Chat and compare the exact saved receipts with live
-   resource and job status. Preserve `.state/live/` and `.state/rehearsal/`.
-   Do not remove a receipt, relaunch a completed stage, or adopt a same-named
-   item. If a job or create has an uncertain outcome, ask the facilitator to
-   reconcile the exact item, job or operation before another write.
+3. Paste the [resume prompt](participant-prompts.md#resume-after-an-interruption).
+   `STEP=status` summarizes the saved checkpoints; it does not turn a saved
+   receipt into a current service result. Preserve `.state/live/` and
+   `.state/rehearsal/`. If a job or create has an uncertain outcome, reconcile
+   the exact resource before any write. Do not remove a receipt, relaunch a
+   completed stage, or adopt a same-named item.
 4. Resume at the first **unverified** checkpoint, not the beginning. A
-   `Completed` job can lack cell output in the runner receipt. Verify the
-   recorded job's final output in Fabric Monitoring, or check equivalent
-   counts read-only against the exact run's data. Do not replay the notebook
-   merely to recover output. If the model is faulted, restore and independently
-   verify it before any report action.
+   `Completed` job can lack cell output in the runner receipt.
+   `STEP=verify-notebook` with the same `NOTEBOOK` reads the existing job
+   and its run-bound verification summary; it doesn't submit a new job.
+   If the summary is missing or disagrees, open **Monitor** in Fabric, find
+   that notebook and exact recorded run, and inspect its completed output.
+   The runner does not adopt manual evidence as an automated pass: preserve
+   it for the organizer and continue offline if the unattended read is blocked.
+   If the model is faulted, restore and verify it before any report action.
+
+If publication was accepted but the runner could not finish readback, use
+**`STEP=verify-report`**, not `publish`. It can reconcile a recorded operation
+and recheck the existing report definition and authoritative model binding;
+it cannot create or edit a report. A saved report still needs the Power BI
+Viewing check.
 
 `STEP=verify` reads the healthy model and source/DAX comparisons.
 `STEP=restore` is the recovery entry point for the **same reviewed fault hash**.
@@ -116,9 +139,11 @@ filter the other visuals. Use explicit measures, not raw column aggregation.
 Save only an authorized reusable export and retain its registered base
 theme; do not copy private or third-party exports into Git.
 
-Place the report export at
-`.state/rehearsal/WORKSPACE_UUID/RUN_SLUG/native-report.json` before planning
-publication. The builder rejects incompatible layouts and field bindings. It
+For the assigned path, supply the checked export as
+`workshop-report.local.json` and pin its byte hash in the assignment. The
+advanced explicit runner can still load
+`.state/rehearsal/WORKSPACE_UUID/RUN_SLUG/native-report.json`. The builder
+rejects incompatible layouts and field bindings. It
 preserves report and visual bytes, changes the semantic model binding only,
 and removes the source `.platform` part. The previously verified one-card
 control is not a five-visual scaffold. If no reviewed scaffold is available,
@@ -126,7 +151,7 @@ the publish stage is blocked; do not replace it with guessed metadata.
 
 After publication, **operator** opens the saved link in Power BI *Viewing*
 mode and checks layout and plant selection per the
-[participant checkpoint](participant-prompts.md#4-publish-and-inspect-the-report).
+[participant checkpoint](../labs/03-reporting/README.md#verify-the-saved-report).
 Power BI can expand `definition.pbir`'s connection string on readback.
 The runner verifies the exact model ID in the connection and the authoritative
 report metadata, with all visuals and other public parts unchanged.

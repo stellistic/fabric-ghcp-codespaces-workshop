@@ -96,6 +96,7 @@ for table, (expected, key) in checks.items():
     print(f"{'✅' if rows == expected == keys else '❌'} silver.{table:14s} {rows} rows, {keys} distinct keys (expected {expected})")
     if rows != expected or keys != expected:
         raise ValueError(f"silver.{table}: expected {expected} unique keys and rows, got {keys}/{rows}")
+    RUN_CHECKS[f"{table}_distinct_keys"] = keys
 
 countries = sorted(r["Country"] for r in spark.table("silver.dim_customer").select("Country").distinct().collect())
 plant_codes = sorted(r["PlantCode"] for r in spark.table("silver.dim_plant").collect())

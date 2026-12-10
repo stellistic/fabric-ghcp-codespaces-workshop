@@ -11,8 +11,10 @@ Nothing needs to be installed on your laptop.
 
 ## 1. Open the reviewed browser Codespace
 
-1. Open the workshop repository and switch to the branch the facilitator gave
-   you. Select **Code → Codespaces**. Use **New with options** under **…** if
+1. In your web browser, open the repository link the organizer sent. Sign in
+   to GitHub with your enrolled account and check the branch against the
+   organizer's release instructions. Select **Code → Codespaces**.
+   Use **New with options** under **…** if
    you need to confirm the branch or machine before creating it. Codespaces
    usage may be metered. Wait for setup to finish.
 
@@ -70,12 +72,14 @@ Nothing needs to be installed on your laptop.
 ## 3. Live only: check Microsoft Entra and Fabric access
 
 These are separate from GitHub sign-in. Do this only with the facilitator's
-approval. Ask for the **reviewed revision**, the **ignored `demo.local.yaml`**
-for this exercise, the expected **capacity ID**, a unique **run name**, and a
-**Power BI test report link** if you'll do reporting. Use only your assigned
-synthetic target.
+approval. Obtain the organizer's private setup pack:
+`demo.local.yaml`, `workshop.local.yaml`, `workshop-report.local.json`,
+and a **Power BI test report link**. Use only your assigned synthetic target.
 
-1. Put `demo.local.yaml` at the repo root, outside Git. Keep
+1. In **Explorer**, right-click the workshop folder and choose **Upload**.
+   Put the three assigned files next to `README.md`, not in another folder.
+   They are ignored by Git. Check the names and use exactly the files the
+   organizer sent. Keep
    `allow_live_read: true`, `allow_live_write: false`, `sandbox: false` and
    `approved_data: synthetic-only`. Both item IDs stay `null`. The facilitator
    can use the [setup instructions](../../docs/rehearsal.md#organizer-setup-and-private-sign-in)
@@ -95,12 +99,11 @@ synthetic target.
    MFA, compliant-device, or permissions block, stop and give the facilitator
    only the error category. Do not retry with a personal account or bypass policy.
 4. Open a **new Codespace terminal** so the sign-in output and code are no
-   longer visible. Run the checker there. Replace the placeholders with the
-   facilitator's values; do not paste them into the public documentation MCP.
+   longer visible. Run the checker there. It reads your private assignment
+   locally, so you don't have to type tenant, workspace or capacity values.
 
    ```bash
-   uv run --frozen --no-sync python -m workshop.prerequisites \
-     --expected-revision FACILITATOR_GIT_SHA --fabric --capacity-id FACILITATOR_CAPACITY_ID
+   uv run --frozen --no-sync python -m workshop.prerequisites --fabric
    ```
 
    `LIVE_READ_CHECKS_PASSED` means the CLI could use the existing sign-in to
@@ -153,4 +156,6 @@ Use the [resume checklist](../../docs/rehearsal.md#resume-after-an-interruption)
 do not create a second copy of the workshop items.
 
 The annotated images on this page are from a real Lab 0 trial. Browser tabs,
-account and workspace identifiers, and sign-in screens are omitted.
+account and workspace identifiers, and sign-in screens are omitted. The
+terminal images predate the one-time assignment pack; use the commands in
+this guide rather than copying the screenshot.

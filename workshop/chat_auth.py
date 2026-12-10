@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from workshop.assignment import ASSIGNMENT_FILE, load_assignment
 from workshop.config import load_config
 from workshop.live import ROOT, LiveError, _uuid
 
@@ -129,6 +130,9 @@ def main() -> int:
         verify_codespace_ram()
         os.umask(0o077)
         if args.action == "login":
+            assignment = ROOT / ASSIGNMENT_FILE
+            if assignment.exists() or assignment.is_symlink():
+                load_assignment(ROOT, config_path, config)
             _login(profile, tenant)
             return 0
         if any(arg == "--config" or arg.startswith("--config=") for arg in args.args):

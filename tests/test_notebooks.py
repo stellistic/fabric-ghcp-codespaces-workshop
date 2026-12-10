@@ -165,6 +165,29 @@ def test_gold_contract_counts_and_lineage_preserve_source_math():
     assert "add_silver_lineage" in (NB / "src/04_silver_dims_catchup.py").read_text()
 
 
+def test_notebook_verification_refuses_to_replace_evidence():
+    lineage = ast.parse((NB / "lineage.py").read_text())
+    emitter = next(node for node in lineage.body if isinstance(node, ast.FunctionDef)
+                   and node.name == "emit_verification")
+    guard = Mock()
+    filesystem = Mock()
+    filesystem.put.return_value = False
+    ns = {
+        "require_sandbox": guard, "batch_id": "test-run", "NOTEBOOK_NAME": "03_silver_transform",
+        "dumps": json.dumps, "RUN_OUTPUTS": {"silver.dq_rejects": 26}, "RUN_CHECKS": {"quarantined_rows": 26},
+    }
+    exec(compile(ast.Module(body=[emitter], type_ignores=[]), "<notebook evidence cell>", "exec"), ns)
+    with pytest.raises(ValueError, match="do not rerun"):
+        ns["emit_verification"](filesystem, WORKSPACE, LAKEHOUSE)
+    guard.assert_called_once()
+    path, raw, overwrite = filesystem.put.call_args.args
+    assert path == "Files/workshop/verification/test-run.json"
+    assert overwrite is False
+    evidence = json.loads(raw)
+    assert evidence["lakehouse_id"] == LAKEHOUSE and evidence["batch_id"] == "test-run"
+    assert evidence["tables"] == {"silver.dq_rejects": 26}
+
+
 def fake_tom():
     contract = json.loads((ROOT / "data-model/model.json").read_text())
     tables = []

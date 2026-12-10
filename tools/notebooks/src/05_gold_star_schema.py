@@ -191,6 +191,7 @@ RELATIONSHIPS = [
 print()
 for fact, key, dim in RELATIONSHIPS:
     orphans = spark.table(f"gold.{fact}").join(spark.table(f"gold.{dim}"), key, "left_anti").count()
+    RUN_CHECKS[f"{fact}.{key}:{dim}"] = orphans
     if orphans:
         problems.append(f"{fact}.{key}")
     print(f"{'✅' if orphans == 0 else '❌'} {fact}.{key} → {dim}: {orphans} orphaned rows")
@@ -218,4 +219,5 @@ for name, (actual, expected) in kpis.items():
         problems.append(name)
 
 assert not problems, f"Gold checks failed: {problems}"
+RUN_CHECKS["actual_units"] = int(k["actual"])
 print("\nGold complete: 13 outputs. Next: use an owner-prestaged model with the 12 core tables, then run 07 in plan mode.")
