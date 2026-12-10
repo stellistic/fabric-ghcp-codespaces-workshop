@@ -113,6 +113,22 @@ render check: open the saved report, compare the cards and monthly trend to the
 independent checks, and select a plant to verify the other visuals respond.
 Do not reuse this synthetic acceptance baseline for a customer model.
 
+### Verify the saved report
+
+1. Open the **saved** run-owned report in a separate tab in Power BI **Viewing**
+   mode. Sign in privately if asked. Check for three KPI cards, the monthly
+   Actual Units line, and four plant bars. The card shows `1M` because it is
+   rounded for display; the verified DAX total is **1,032,704**.
+2. Select the **SG-01** bar. The cards and monthly line should now reflect
+   that plant. The card rounds to `251K`; the exact site total is **250,509**.
+3. Click the selected bar again or clear the selection in the visual.
+   Confirm the three cards and monthly line return to the all-plants baseline.
+   Do not edit, save, or republish the report during the viewing check.
+
+![Actual all-plant report with the three cards, monthly line and plant bars annotated](images/report-all-plants.png)
+
+![Same actual report with SG-01 highlighted and changed cards and monthly line annotated](images/report-sg01.png)
+
 **Independent challenge:** investigate a different month/filter without having
 Copilot suggest the expected answer first. Explain why a correct total or plant
 breakdown alone would have missed the Date defect. Finish the

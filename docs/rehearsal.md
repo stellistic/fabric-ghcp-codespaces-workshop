@@ -2,11 +2,11 @@
 
 # Live Chat rehearsal: one isolated synthetic run
 
-This path provisions its own Lakehouse, four notebooks, Direct Lake model and
-report in an **existing, explicitly approved** sandbox. It does not adopt or
-edit a participant's existing item. Passing local tests is not acceptance;
-the facilitator must run it from the actual browser Chat panel. For a
-pre-staged Lakehouse and notebooks-only exercise, use [the existing adapter](live-fabric.md).
+Participants start with [Lab 0](../labs/00-prerequisites/README.md). This page
+is the facilitator and runner reference. The live path creates a run-owned
+Lakehouse, four notebooks, Direct Lake model and report in an **existing,
+explicitly approved** sandbox. It never adopts a participant's existing item.
+For a pre-staged terminal variant, use [the existing adapter](live-fabric.md).
 
 ## Organizer setup and private sign-in
 
@@ -27,7 +27,7 @@ pre-staged Lakehouse and notebooks-only exercise, use [the existing adapter](liv
    is plaintext in RAM, not encrypted storage.
 
    ```bash
-   uv run --frozen python -m workshop.chat_auth login --approve-volatile-cache
+   uv run --frozen --no-sync python -m workshop.chat_auth login --approve-volatile-cache
    ```
 
 4. From the **Chat panel**, approve the read-only workspace check below each
@@ -36,6 +36,10 @@ pre-staged Lakehouse and notebooks-only exercise, use [the existing adapter](liv
    It does not prove capacity health; the operator checks that separately.
    Only authorize writes with `sandbox: true`, `allow_live_write: true`, and
    separate per-stage approval.
+5. Arrange a browser access check with a test report before Lab 3. Have the
+   identity/capacity owner confirm participant entitlement, the narrow workspace
+   role, and expected active capacity. Prepare and review the native scaffold
+   before the session. Participants should not have to create it or find IDs.
 
 ## Commands Copilot invokes
 
@@ -61,6 +65,32 @@ writes also add `APPROVE_PLAN=EXACT_REVIEWED_SHA256`.
 | 6 | `plan-model` then `configure` | Inspect the ignored model plan, review the relationships and measures, and approve its exact hash. The runner configures, refreshes and verifies the 30-month DAX result against independent raw-source SQL. |
 | 7 | `plan-fault` then `fault` | Review the one-edge diff, healthy backup and restoration before approving the hash. The command captures the failing DAX, automatically restores on a known terminal change, and checks DAX again. |
 | 8 | `plan-report` then `publish` | Provide the approved native PBIR scaffold described below, then review its hash and publish one report. Check the report binding and readback. |
+
+## Resume after an interruption
+
+Use the **same Codespace, same run slug, same approved workspace and same
+established item IDs**. A restart is not a clean slate.
+
+1. If Codespaces stopped, use GitHub's normal reconnect controls. Confirm the
+   reviewed checkout and the **Copilot → Agent** target before resuming. If the
+   original chat is unavailable, use a new chat on the same Codespace **only if**
+   that target is still available. If it isn't, stop live work and use the
+   offline or facilitator-led fallback; do not switch to **Cloud**.
+2. Check the sign-in. A stop can clear the temporary RAM profile even though
+   `demo.local.yaml` and `.state/` survived. Repeat the approved private sign-in
+   only if needed, then run `STEP=workspace` from Chat again. Do not assume
+   `capacity_assignment: Verified` means the capacity is active.
+3. Run `STEP=status` in Chat and compare the exact saved receipts with live
+   resource and job status. Preserve `.state/live/` and `.state/rehearsal/`.
+   Do not remove a receipt, relaunch a completed stage, or adopt a same-named
+   item. If a job or create has an uncertain outcome, ask the facilitator to
+   reconcile the exact item, job or operation before another write.
+4. Resume at the first **unverified** checkpoint, not the beginning. A
+   `Completed` job can lack cell output in the runner receipt. Verify the
+   recorded job's final output in Fabric Monitoring, or check equivalent
+   counts read-only against the exact run's data. Do not replay the notebook
+   merely to recover output. If the model is faulted, restore and independently
+   verify it before any report action.
 
 `STEP=verify` reads the healthy model and source/DAX comparisons.
 `STEP=restore` is the recovery entry point for the **same reviewed fault hash**.

@@ -3,8 +3,8 @@
 This is the preparation record for **this implementation**, not a reconstruction
 of an earlier Copilot chat. The original delivery at `0d220ea` was offline-only;
 the later explicitly authorized execution-host-to-Fabric rehearsal is recorded
-below. No successful Codespaces login, browser screenshot or customer defect
-investigation is claimed.
+below, followed by the supervised browser Codespaces rehearsal. No customer
+data or customer defect investigation is claimed.
 
 ## Real work brief and decisions
 
@@ -172,5 +172,25 @@ Codespaces itself was **not created or billed**: the linked automation
 credential could read repository/machine metadata, but listing was denied for
 missing Codespaces permission. No credentials were substituted, caches copied,
 identities switched or denied APIs retried without changed authorization.
-Browser-first onboarding, Codespaces-to-Fabric, Copilot CLI in that Codespace,
-customer-device/Conditional Access and group rehearsal therefore remain **pending**.
+At that stage, browser Codespaces and Copilot Chat had not been exercised.
+
+## Supervised browser Codespaces rehearsal
+
+On the fixed workshop revision, the browser Codespace's **Copilot Chat Agent**
+verified the checkout and repo skill, used public Microsoft Learn MCP, then
+ran the synthetic Fabric workflow. An operator handled the private sign-ins.
+All four notebook jobs completed; the model's live DAX matched 30 source
+months. Chat reproduced the repeated monthly total by disabling one Date
+relationship, restored it, and published the five-visual report. A separate
+Power BI Viewing check confirmed plant filtering and clearing the selection.
+The report was saved correctly; the original runner erroneously flagged the
+service's normalized connection string on readback.
+
+The Codespace stopped during the rehearsal. Its local receipts survived, but
+the temporary sign-in had to be repeated. We rechecked the workspace in Chat
+and resumed at the saved model plan without replaying the notebook jobs.
+See [Lab 0](../labs/00-prerequisites/README.md), the
+[resume checklist](rehearsal.md#resume-after-an-interruption), and the
+[annotated report evidence](../labs/03-reporting/README.md#verify-the-saved-report).
+This proves the path for one supervised synthetic run, not participant
+Conditional Access, browser policy, entitlements or group concurrency.

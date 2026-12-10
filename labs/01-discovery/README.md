@@ -1,7 +1,7 @@
 # Lab 1: discover data and challenge a dictionary
 
 **Outcome:** a reviewable evidence pack for 13 source tables, not a guessed ERD.
-Budget: 40 minutes. Prerequisite: [browser onboarding](../../docs/codespaces.md).
+Budget: 40 minutes. Prerequisite: [Lab 0 readiness checks](../00-prerequisites/README.md).
 
 **Inputs:** [fictional CSVs](../../data/landing/plant), the deliberately imperfect
 [vendor claims](../../fixtures/vendor-dictionary.json), and a requested business

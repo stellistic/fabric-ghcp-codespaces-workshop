@@ -4,14 +4,13 @@ Canonical repository: **[stellistic/fabric-ghcp-codespaces-workshop](https://git
 Participants need repository access; keep client data out of this repository.
 The workshop title is **GitHub Copilot Workshop**.
 
-**Panel-driven live POC: pending. Group rehearsal: pending.** Container setup
-and offline checks do not prove organization policy, sign-in, network routing
-or capacity work for your participants. Use an explicitly approved synthetic
-sandbox for the one-person browser rehearsal.
+**Start at [Lab 0](../labs/00-prerequisites/README.md)** for the one-page browser
+setup, sign-in steps and shareable readiness report. This page is the
+troubleshooting and environment reference.
 
-The later authorized **execution-host-to-Fabric** rehearsal is recorded separately
-in the [preparation trail](preparation-trail.md); it does not change this
-Codespaces readiness status.
+One supervised live Copilot Chat rehearsal passed in the synthetic sandbox;
+group readiness and participant access remain separate. Container setup alone
+does not prove either. See the [preparation trail](preparation-trail.md).
 
 ## What participants need
 
@@ -123,7 +122,15 @@ and record MCP as unverified. Fabric live MCP is **not configured**: read-only
 tools still use the caller's identity and do not on their own restrict reads
 to one workspace.
 
-## Fabric login: explicit tenant, encrypted cache
+## Fabric login choices
+
+For the tested, organizer-approved **browser Chat lab**, use
+[Lab 0's private sign-in](../labs/00-prerequisites/README.md#3-live-only-check-microsoft-entra-and-fabric-access).
+Use the alternate encrypted CLI setup below only if the facilitator assigned
+the [pre-staged terminal variant](live-fabric.md); it is not the same-Chat
+rehearsal and does not prove its sign-in path.
+
+### Alternate terminal path: explicit tenant and encrypted cache
 
 Login is a **manual opt-in**, separate from post-create and offline tests. Obtain
 the selected tenant UUID and sandbox identifiers from the organizer. Never copy a

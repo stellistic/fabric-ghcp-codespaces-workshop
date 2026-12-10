@@ -5,6 +5,11 @@ run. Capture only what is needed. No participant identity, device code, login
 page, MFA, tenant metadata, signed URL, secret, customer data or unrelated tab
 may appear in published images.
 
+The repository includes reviewed, annotated captures of
+[Copilot readiness and read-only Fabric preflight](../../labs/00-prerequisites/README.md)
+and [report viewing and filtering](../../labs/03-reporting/README.md#verify-the-saved-report).
+These are selected actual captures, not a complete login or end-to-end tour.
+
 | Checkpoint | Box or callout | What it proves |
 | --- | --- | --- |
 | First Codespace opening | Branch name or reviewed revision | Participants started from the intended code. |

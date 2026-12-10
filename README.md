@@ -11,16 +11,17 @@ tools run in the Codespace; Spark and semantic-link code run **in Fabric**.
 
 ## Start here
 
-1. Follow [browser onboarding](docs/codespaces.md) and complete the
-   [approved-environment record](templates/approved-environment.md).
-2. Use the [copy/paste prompts](docs/participant-prompts.md), beginning with
-   readiness and [discovery and dictionary verification](labs/01-discovery/README.md).
+1. Start with [Lab 0: prerequisites](labs/00-prerequisites/README.md). Test the
+   browser Codespace, Copilot Agent and, for the live lane only, Fabric access.
+2. Use the [copy/paste prompts](docs/participant-prompts.md) for
+   [discovery and dictionary verification](labs/01-discovery/README.md).
 3. Build [trusted curation and a model](labs/02-curation-model/README.md).
 4. [Investigate and repair monthly reporting](labs/03-reporting/README.md).
 5. Apply the read-only method to **one approved domain/report**, recording
    [customer application evidence](templates/customer-application.md).
 
 Facilitators: [runbook and timed agenda](docs/facilitator/runbook.md),
+[approved-environment record](templates/approved-environment.md),
 [expected results](docs/facilitator/expected-results.md),
 [preparation trail](docs/preparation-trail.md).
 
@@ -79,15 +80,12 @@ The offline path needs no Fabric account. For optional Fabric work, an owner
 pre-stages an approved, isolated sandbox on an existing supported capacity.
 See the [least-privilege action matrix and live commands](docs/live-fabric.md).
 
-**An authorized execution-host rehearsal has passed all four core Fabric data
-notebooks, all 14 actual model measures and all 30 source-to-DAX month checks.**
-A controlled live Date-relationship fault was reproduced and repaired, with
-the synthetic model restored healthy.
-That earlier evidence does **not** prove that the Codespaces Chat panel can
-execute the workflow. The panel-driven live rehearsal, customer-device
-Conditional Access and measured group concurrency are separate gates. No
-customer data was used. See the [preparation trail](docs/preparation-trail.md)
-for the recorded checks.
+**One supervised browser Codespaces rehearsal passed with Copilot Chat in Agent
+mode.** Copilot invoked the live Fabric build, model, Date fault/restore, and
+report publish. An operator handled sign-ins and verified the Power BI report.
+This proves the path for that synthetic sandbox, not your organization's
+Conditional Access, permissions, or group capacity. Lab 0 checks your own
+setup. See the [preparation trail](docs/preparation-trail.md) for the gates.
 
 Use [AGENTS.md](AGENTS.md) as the safety contract. Copy `demo.yaml` to ignored
 `demo.local.yaml` only after environment approval; overrides are complete files,
