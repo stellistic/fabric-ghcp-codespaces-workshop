@@ -66,7 +66,7 @@ broaden access solely to make inspection convenient.
    **Upload**. Put `demo.local.yaml` and `workshop.local.yaml` next to
    `README.md`. These files stay local and Git-ignored. Keep live writes and
    `sandbox` off for the next check. The Entra tenant must match the one you
-   signed into in [Lab 0](../00-prerequisites/README.md#3-verify-azure-cli-and-fabric-cli-sign-in).
+   signed into in [Lab 0](../00-prerequisites/README.md#2-sign-in-to-azure-and-fabric-and-run-the-readiness-check).
 2. Paste [Check Fabric access](../../docs/participant-prompts.md#check-fabric-access)
    into **Copilot → Agent**. Expand the tool request and allow only
    `make fabric.rehearsal STEP=workspace`. Check that it resolved your assigned

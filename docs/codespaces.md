@@ -14,8 +14,9 @@ does not prove either. See the [preparation trail](preparation-trail.md).
 
 ## What participants need
 
-Only a current web browser: open the reviewed workshop branch, select
-**Code → Codespaces → Create codespace**, and remain in VS Code for the Web.
+Only a current web browser: open the workshop repository on **main**, select
+**Code → Codespaces → … → New with options**, confirm **main**, and create the
+Codespace. Remain in VS Code for the Web.
 Agent commands run inside that **remote Codespace**, never on a participant's
 laptop. No local Python, Node, Docker, Windows, Power BI Desktop or desktop MCP
 installation is mandatory.
@@ -106,11 +107,13 @@ They do not count as proof of the in-editor workshop.
 
 ### Microsoft Learn MCP
 
-The workspace-root `.mcp.json` exposes only the public Microsoft Learn search
-and fetch tools to the **Copilot** harness. Check the server in
-**Chat: Open Customizations → MCP Servers**, review the endpoint and any trust
-dialog, and confirm that the readiness prompt actually invokes the tool. Do not
-send customer metadata, tenant details or local files to the server.
+The workspace-root `.mcp.json` preconfigures only the public Microsoft Learn
+search and fetch tools for the **Copilot** session. Learners do not need to
+install an extension or add the server manually. The server is optional:
+review any trust or tool prompt, and approve only the public documentation
+query if policy allows. To inspect the configuration, go to
+**Chat: Open Customizations → MCP Servers**. Do not send customer metadata,
+tenant details or local files to the server.
 
 If your Codespace only offers the legacy **Local** harness, its editor-managed
 config uses `.vscode/mcp.json` with a `servers` object instead of `mcpServers`.
@@ -125,7 +128,7 @@ to one workspace.
 ## Fabric login choices
 
 For the **browser Chat lab**, use
-[Lab 0's private sign-in](../labs/00-prerequisites/README.md#3-verify-azure-cli-and-fabric-cli-sign-in).
+[Lab 0's private sign-in](../labs/00-prerequisites/README.md#2-sign-in-to-azure-and-fabric-and-run-the-readiness-check).
 Use your approved organizational Entra account. You don't need a workspace
 assignment until Lab 1.
 Use the alternate encrypted CLI setup below only if the facilitator assigned
