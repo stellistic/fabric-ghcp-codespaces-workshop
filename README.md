@@ -11,8 +11,8 @@ tools run in the Codespace; Spark and semantic-link code run **in Fabric**.
 
 ## Start here
 
-Open this repository from the organizer's link in your browser and check that
-you are on the reviewed release or branch. You do not need the desktop app.
+Open this repository from the organizer's link in your browser and select the
+**main** branch. You do not need the desktop app.
 You'll prompt **Copilot Chat in Codespaces** to create, change and verify real
 Fabric items in an approved sandbox in your organization's Fabric environment.
 The input data is fictional; the Lakehouse, notebooks, model and report are live.

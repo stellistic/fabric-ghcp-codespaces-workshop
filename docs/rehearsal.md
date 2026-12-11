@@ -81,7 +81,7 @@ established item IDs**. A restart is not a clean slate.
    run as blocked; do not switch to **Cloud**.
 2. Check the sign-in. A stop can clear the temporary RAM profile even though
    `demo.local.yaml` and `.state/` survived. Repeat
-   [Lab 0's private sign-in](../labs/00-prerequisites/README.md#3-verify-azure-cli-and-fabric-cli-sign-in)
+   [Lab 0's private sign-in](../labs/00-prerequisites/README.md#2-sign-in-to-azure-and-fabric-and-run-the-readiness-check)
    for the same tenant only if needed. Then run `STEP=workspace` from Chat
    again. Do not assume `capacity_assignment: Verified` means the capacity
    is active.
